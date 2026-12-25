@@ -4,24 +4,46 @@
  * Used automatically when running in zero-setup / no-MySQL demo mode.
  */
 
+if (!defined('SQLITE_SEED_VERSION')) {
+    // Bump this string on any deploy that should auto-reset & re-seed the embedded SQLite demo DB
+    define('SQLITE_SEED_VERSION', '2026-12-25-pkr-v2');
+}
+
 function initialize_sqlite_database(PDO $pdo): void {
     $pdo->exec('PRAGMA foreign_keys = ON;');
 
-    $hasUsers = false;
+    $isCurrent = false;
     try {
-        $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='users' LIMIT 1");
-        $hasUsers = (bool)$stmt->fetchColumn();
+        $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='seed_meta' LIMIT 1");
+        if ($stmt->fetchColumn()) {
+            $vStmt = $pdo->prepare("SELECT meta_value FROM seed_meta WHERE meta_key = 'seed_version' LIMIT 1");
+            $vStmt->execute();
+            $currentVersion = (string)$vStmt->fetchColumn();
+            $isCurrent = ($currentVersion === SQLITE_SEED_VERSION);
+        }
     } catch (Exception $e) {
-        $hasUsers = false;
+        $isCurrent = false;
     }
 
-    if ($hasUsers) {
+    if ($isCurrent) {
         return;
     }
 
+    // Old/outdated or empty SQLite DB detected — wipe & rebuild cleanly with current PKR seed data
+    $pdo->exec('PRAGMA foreign_keys = OFF;');
     $pdo->beginTransaction();
     try {
+        foreach (['order_items', 'orders', 'cart', 'newsletter_subscribers', 'coupons', 'products', 'categories', 'users', 'seed_meta'] as $tbl) {
+            $pdo->exec("DROP TABLE IF EXISTS {$tbl}");
+        }
+
         $pdo->exec("
+            CREATE TABLE seed_meta (
+                meta_key TEXT PRIMARY KEY,
+                meta_value TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 role TEXT NOT NULL DEFAULT 'customer' CHECK(role IN ('admin', 'customer')),
@@ -204,11 +226,17 @@ function initialize_sqlite_database(PDO $pdo): void {
         $oiStmt->execute([3, 2, 1, 'Aura ANC Wireless Headphones', 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80', 14500, 1, 14500]);
         $oiStmt->execute([4, 3, 11, "Vanguard Chronograph Men's Leather Watch", 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=800&auto=format&fit=crop&q=80', 12900, 1, 12900]);
 
+        // Record seed version so subsequent requests keep live demo changes until next version bump
+        $metaStmt = $pdo->prepare("INSERT INTO seed_meta (meta_key, meta_value) VALUES ('seed_version', ?)");
+        $metaStmt->execute([SQLITE_SEED_VERSION]);
+
         $pdo->commit();
+        $pdo->exec('PRAGMA foreign_keys = ON;');
     } catch (Exception $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        $pdo->exec('PRAGMA foreign_keys = ON;');
         throw $e;
     }
 }
