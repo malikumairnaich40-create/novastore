@@ -90,8 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 SELECT p.id, p.name, p.image, p.price, p.sale_price, p.stock_quantity, p.status, c.status as category_status
                 FROM products p
                 JOIN categories c ON p.category_id = c.id
-                WHERE p.id = ?
-                FOR UPDATE
+                WHERE p.id = ?" . sql_for_update() . "
             ");
 
             foreach ($cartRows as $cartRow) {
@@ -129,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $couponCode = null;
             $couponId = null;
             if (!empty($_SESSION['applied_coupon'])) {
-                $cStmt = $pdo->prepare("SELECT * FROM coupons WHERE UPPER(code) = ? FOR UPDATE");
+                $cStmt = $pdo->prepare("SELECT * FROM coupons WHERE UPPER(code) = ?" . sql_for_update());
                 $cStmt->execute([strtoupper(trim((string)$_SESSION['applied_coupon']))]);
                 $coupon = $cStmt->fetch();
 

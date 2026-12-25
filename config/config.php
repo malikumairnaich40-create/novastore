@@ -54,9 +54,6 @@ define('TAX_RATE', getenv('TAX_RATE') !== false ? (float)getenv('TAX_RATE') : 0.
 define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 100.00);
 define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 9.99);
 
-// Set APP_DEMO_MODE=true in .env only for public preview demos (enables 1-click demo login & simulated card checkout)
-define('DEMO_MODE', filter_var(getenv('APP_DEMO_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN));
-
 // Directory Paths
 define('BASE_PATH', dirname(__DIR__));
 define('UPLOAD_DIR', BASE_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR);
@@ -83,8 +80,16 @@ if (getenv('APP_URL')) {
     define('BASE_URL', $protocol . $host . $rootSubfolder);
 }
 
-// Include Database
+// Include Database (auto-boots embedded SQLite if MySQL is not configured in .env)
 require_once __DIR__ . '/db.php';
+
+// DEMO_MODE: honor APP_DEMO_MODE if explicitly set in .env;
+// otherwise enable automatically only for zero-setup SQLite client demos.
+if (getenv('APP_DEMO_MODE') !== false) {
+    define('DEMO_MODE', filter_var(getenv('APP_DEMO_MODE'), FILTER_VALIDATE_BOOLEAN));
+} else {
+    define('DEMO_MODE', Database::isAutoDemoMode());
+}
 
 // Include Global Functions
 require_once BASE_PATH . '/includes/functions.php';

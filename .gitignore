@@ -9,6 +9,11 @@ Thumbs.db
 # Environment
 .env
 
+# Embedded SQLite runtime data (auto-created on first run)
+storage/*.sqlite
+storage/*.sqlite-wal
+storage/*.sqlite-shm
+
 # Keep upload directories
 assets/uploads/products/*
 !assets/uploads/products/.gitkeep

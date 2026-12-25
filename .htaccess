@@ -9,12 +9,12 @@ AddDefaultCharset UTF-8
     # Block direct access to hidden files and folders (.git, .env, etc.)
     RewriteRule (^|/)\. - [F,L]
 
-    # Block direct access to config and includes directories
-    RewriteRule ^(config|includes)/ - [F,L]
+    # Block direct access to config, includes, and storage directories
+    RewriteRule ^(config|includes|storage)/ - [F,L]
 </IfModule>
 
 # Block direct downloads of sensitive files
-<FilesMatch "^(config\.php|db\.php|\.env|\.env\..*|database\.sql|README\.md|\.gitignore|composer\.(json|lock))$">
+<FilesMatch "^(config\.php|db\.php|sqlite_seed\.php|\.env|\.env\..*|database\.sql|README\.md|\.gitignore|composer\.(json|lock)|.*\.sqlite|.*\.sqlite3|.*\.db)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

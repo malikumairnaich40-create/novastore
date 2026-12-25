@@ -27,7 +27,7 @@ if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 try {
-    $stmt = db()->prepare("INSERT IGNORE INTO newsletter_subscribers (email) VALUES (?)");
+    $stmt = db()->prepare(sql_insert_ignore() . " INTO newsletter_subscribers (email) VALUES (?)");
     $stmt->execute([$email]);
 
     if ($stmt->rowCount() > 0) {

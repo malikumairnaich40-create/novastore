@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'toggle_status') {
             $catId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
             if ($catId) {
-                $pdo->prepare("UPDATE categories SET status = IF(status = 'active', 'inactive', 'active') WHERE id = ?")
+                $pdo->prepare("UPDATE categories SET status = CASE WHEN status = 'active' THEN 'inactive' ELSE 'active' END WHERE id = ?")
                     ->execute([$catId]);
                 set_flash('success', 'Category status updated.');
                 header('Location: ' . BASE_URL . '/admin/categories.php');

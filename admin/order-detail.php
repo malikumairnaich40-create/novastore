@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $pdo->beginTransaction();
-                $curStmt = $pdo->prepare("SELECT order_status FROM orders WHERE id = ? FOR UPDATE");
+                $curStmt = $pdo->prepare("SELECT order_status FROM orders WHERE id = ?" . sql_for_update());
                 $curStmt->execute([$orderId]);
                 $oldStatus = $curStmt->fetchColumn();
 

@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if ($orderId) {
                 try {
                     $pdo->beginTransaction();
-                    $oStmt = $pdo->prepare("SELECT id, order_status FROM orders WHERE id = ? AND user_id = ? FOR UPDATE");
+                    $oStmt = $pdo->prepare("SELECT id, order_status FROM orders WHERE id = ? AND user_id = ?" . sql_for_update());
                     $oStmt->execute([$orderId, $currentUser['id']]);
                     $ordRow = $oStmt->fetch();
 

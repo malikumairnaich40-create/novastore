@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'toggle') {
             $id = filter_input(INPUT_POST, 'coupon_id', FILTER_VALIDATE_INT);
             if ($id) {
-                $pdo->prepare("UPDATE coupons SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?")->execute([$id]);
+                $pdo->prepare("UPDATE coupons SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?")->execute([$id]);
                 set_flash('success', 'Coupon status updated.');
             }
             header('Location: ' . BASE_URL . '/admin/coupons.php');

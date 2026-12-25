@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'quick
         if ($orderId && in_array($newStatus, $allowed, true)) {
             try {
                 $pdo->beginTransaction();
-                $curStmt = $pdo->prepare("SELECT order_status FROM orders WHERE id = ? FOR UPDATE");
+                $curStmt = $pdo->prepare("SELECT order_status FROM orders WHERE id = ?" . sql_for_update());
                 $curStmt->execute([$orderId]);
                 $oldStatus = $curStmt->fetchColumn();
 

@@ -11,6 +11,36 @@ function db(): PDO {
 }
 
 /**
+ * Return current PDO driver ('sqlite' or 'mysql')
+ */
+function db_driver(): string {
+    return Database::getDriver();
+}
+
+/**
+ * SQL FOR UPDATE clause (empty on SQLite, which does not support row-level FOR UPDATE)
+ */
+function sql_for_update(): string {
+    return db_driver() === 'mysql' ? ' FOR UPDATE' : '';
+}
+
+/**
+ * SQL expression that formats a datetime column as 'YYYY-MM'
+ */
+function sql_year_month(string $column): string {
+    return db_driver() === 'mysql'
+        ? "DATE_FORMAT({$column}, '%Y-%m')"
+        : "strftime('%Y-%m', {$column})";
+}
+
+/**
+ * SQL INSERT IGNORE prefix (MySQL vs SQLite)
+ */
+function sql_insert_ignore(): string {
+    return db_driver() === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+}
+
+/**
  * HTML Output Escaping (XSS Prevention)
  */
 function e(?string $value): string {

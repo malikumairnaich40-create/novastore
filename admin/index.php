@@ -13,9 +13,10 @@ $pdo = db();
 $totalRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE payment_status = 'paid' AND order_status != 'cancelled'")->fetchColumn();
 
 // Real Month-over-Month revenue comparison
+$ymExpr = sql_year_month('created_at');
 $currentMonthKey = date('Y-m');
 $prevMonthKey = date('Y-m', strtotime('-1 month'));
-$mCmp = $pdo->prepare("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE DATE_FORMAT(created_at, '%Y-%m') = ? AND payment_status = 'paid' AND order_status != 'cancelled'");
+$mCmp = $pdo->prepare("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE {$ymExpr} = ? AND payment_status = 'paid' AND order_status != 'cancelled'");
 $mCmp->execute([$currentMonthKey]);
 $thisMonthRev = (float)$mCmp->fetchColumn();
 $mCmp->execute([$prevMonthKey]);
@@ -64,7 +65,7 @@ $monthlyRevenue = [];
 $mStmt = $pdo->prepare("
     SELECT COALESCE(SUM(total_amount), 0)
     FROM orders
-    WHERE DATE_FORMAT(created_at, '%Y-%m') = ? AND payment_status = 'paid' AND order_status != 'cancelled'
+    WHERE {$ymExpr} = ? AND payment_status = 'paid' AND order_status != 'cancelled'
 ");
 for ($i = 5; $i >= 0; $i--) {
     $monthKey = date('Y-m', strtotime("-$i months"));

@@ -33,11 +33,17 @@ A modern multi-category e-commerce web application built with **PHP 8.x**, **MyS
 
 ## Installation
 
-1. Place the `novastore` folder in your web root (e.g. `C:\xampp\htdocs\novastore` or any folder name — `BASE_URL` is auto-detected).
-2. Copy `.env.example` to `.env` and update your database credentials and store details.
-3. Start Apache & MySQL and import `database.sql`.
-4. Visit `http://localhost/novastore/` (or run `php -S localhost:8000` inside the folder).
-5. Change the seeded admin/customer passwords immediately before going live.
+### Option 1: Zero-Setup Demo (Hostinger / Any PHP 8 Host — No MySQL Needed!)
+1. Deploy or upload the `novastore` folder to your host (no `.env` or MySQL database required!).
+2. Open the site in your browser — NovaStore **automatically creates and seeds** an embedded SQLite database (`storage/novastore.sqlite`) with products, categories, coupons, and demo accounts.
+3. 1-Click **Admin Demo** & **Customer Demo** login buttons and simulated card checkout are enabled automatically in zero-setup demo mode.
+4. `storage/` is protected by `.htaccess` so the SQLite file cannot be downloaded.
+
+### Option 2: Production MySQL Setup (Hostinger MySQL / XAMPP)
+1. Place the `novastore` folder in your web root (e.g. `C:\xampp\htdocs\novastore` or Hostinger `public_html` — `BASE_URL` is auto-detected).
+2. Copy `.env.example` to `.env` and set `DB_DRIVER=mysql`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and `APP_DEMO_MODE=false`.
+3. Import `database.sql` in phpMyAdmin.
+4. Change the seeded admin/customer passwords immediately before going live.
 
 ### Seeded Sample Accounts (change before production!)
 - **Admin**: `admin@ecommerce.com` / `admin123`
