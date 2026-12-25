@@ -7,13 +7,9 @@ $pageTitle = 'Products Catalog - ' . APP_NAME;
 
 $pdo = db();
 
-// Input Filters (strip commas if user enters e.g. 1,500 or 15,000)
+// Input Filters (Search, Category, Sort + optional nav links on_sale / featured / in_stock)
 $search       = trim($_GET['q'] ?? '');
 $categorySlug = trim($_GET['category'] ?? '');
-$minPriceRaw  = str_replace(',', '', trim((string)($_GET['min_price'] ?? '')));
-$maxPriceRaw  = str_replace(',', '', trim((string)($_GET['max_price'] ?? '')));
-$minPrice     = $minPriceRaw !== '' ? filter_var($minPriceRaw, FILTER_VALIDATE_FLOAT) : null;
-$maxPrice     = $maxPriceRaw !== '' ? filter_var($maxPriceRaw, FILTER_VALIDATE_FLOAT) : null;
 $inStockOnly  = isset($_GET['in_stock']) && $_GET['in_stock'] === '1';
 $featuredOnly = isset($_GET['featured']) && $_GET['featured'] === '1';
 $onSaleOnly   = isset($_GET['on_sale']) && $_GET['on_sale'] === '1';
@@ -45,16 +41,6 @@ if ($categorySlug !== '') {
     } else {
         $whereClauses[] = "1 = 0";
     }
-}
-
-if ($minPrice !== false && $minPrice !== null && $minPrice >= 0) {
-    $whereClauses[] = "(COALESCE(p.sale_price, p.price) + 0) >= (? + 0)";
-    $params[] = (float)$minPrice;
-}
-
-if ($maxPrice !== false && $maxPrice !== null && $maxPrice > 0) {
-    $whereClauses[] = "(COALESCE(p.sale_price, p.price) + 0) <= (? + 0)";
-    $params[] = (float)$maxPrice;
 }
 
 if ($inStockOnly) {
@@ -122,17 +108,7 @@ $categories = $pdo->query("
     ORDER BY c.name ASC
 ")->fetchAll();
 
-// Fetch actual catalog min/max PKR price range for sidebar hint
-$rangeRow = $pdo->query("
-    SELECT MIN(COALESCE(p.sale_price, p.price)) as min_p, MAX(COALESCE(p.sale_price, p.price)) as max_p
-    FROM products p
-    JOIN categories c ON p.category_id = c.id
-    WHERE p.status = 'active' AND c.status = 'active'
-")->fetch();
-$catalogMinPrice = (float)($rangeRow['min_p'] ?? 500);
-$catalogMaxPrice = (float)($rangeRow['max_p'] ?? 15000);
-
-$hasActiveFilters = ($search !== '' || $categorySlug !== '' || ($minPrice !== null && $minPrice !== false) || ($maxPrice !== null && $maxPrice !== false) || $inStockOnly || $featuredOnly || $onSaleOnly);
+$hasActiveFilters = ($search !== '' || $categorySlug !== '' || $inStockOnly || $featuredOnly || $onSaleOnly);
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -169,11 +145,15 @@ require_once __DIR__ . '/includes/header.php';
 
                 <form action="<?= BASE_URL ?>/products.php" method="GET" class="space-y-6">
 
-                    <?php if ($search !== ''): ?>
-                        <input type="hidden" name="q" value="<?= e($search) ?>">
-                    <?php endif; ?>
-
                     <div>
+                        <label for="sidebar-search" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Search</label>
+                        <div class="relative">
+                            <input type="text" id="sidebar-search" name="q" value="<?= e($search) ?>" placeholder="Search products..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100">
                         <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Category</label>
                         <div class="space-y-1.5">
                             <label class="flex items-center justify-between text-sm text-slate-700 hover:text-brand-600 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
@@ -196,30 +176,6 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100">
-                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Price Range (<?= e(trim(CURRENCY_SYMBOL)) ?>)</label>
-                        <p class="text-[11px] text-slate-500 mb-3"><?= format_price($catalogMinPrice) ?> – <?= format_price($catalogMaxPrice) ?></p>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="number" step="1" min="0" name="min_price" value="<?= $minPrice !== null && $minPrice !== false ? e((string)(int)round((float)$minPrice)) : '' ?>" placeholder="Min (500)" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
-                            <input type="number" step="1" min="0" name="max_price" value="<?= $maxPrice !== null && $maxPrice !== false ? e((string)(int)round((float)$maxPrice)) : '' ?>" placeholder="Max (15000)" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
-                        </div>
-                    </div>
-
-                    <div class="pt-4 border-t border-slate-100 space-y-3">
-                        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                            <input type="checkbox" name="in_stock" value="1" <?= $inStockOnly ? 'checked' : '' ?> class="rounded text-brand-600 focus:ring-brand-500">
-                            <span>In Stock Only</span>
-                        </label>
-                        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                            <input type="checkbox" name="on_sale" value="1" <?= $onSaleOnly ? 'checked' : '' ?> class="rounded text-brand-600 focus:ring-brand-500">
-                            <span>On Sale / Deals Only</span>
-                        </label>
-                        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                            <input type="checkbox" name="featured" value="1" <?= $featuredOnly ? 'checked' : '' ?> class="rounded text-brand-600 focus:ring-brand-500">
-                            <span>Featured Only</span>
-                        </label>
-                    </div>
-
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-brand-600 text-white font-bold text-sm transition-colors shadow-sm">
                         Apply Filters
                     </button>
@@ -240,8 +196,6 @@ require_once __DIR__ . '/includes/header.php';
                 <form action="<?= BASE_URL ?>/products.php" method="GET" class="flex items-center gap-2">
                     <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= e($search) ?>"><?php endif; ?>
                     <?php if ($categorySlug !== ''): ?><input type="hidden" name="category" value="<?= e($categorySlug) ?>"><?php endif; ?>
-                    <?php if ($minPrice !== null && $minPrice !== false): ?><input type="hidden" name="min_price" value="<?= e((string)$minPrice) ?>"><?php endif; ?>
-                    <?php if ($maxPrice !== null && $maxPrice !== false): ?><input type="hidden" name="max_price" value="<?= e((string)$maxPrice) ?>"><?php endif; ?>
                     <?php if ($inStockOnly): ?><input type="hidden" name="in_stock" value="1"><?php endif; ?>
                     <?php if ($onSaleOnly): ?><input type="hidden" name="on_sale" value="1"><?php endif; ?>
                     <?php if ($featuredOnly): ?><input type="hidden" name="featured" value="1"><?php endif; ?>
