@@ -44,7 +44,7 @@ function showToast(message, type = 'success') {
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
-        container.className = 'fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:max-w-sm w-auto sm:w-full pointer-events-none';
+        container.className = 'fixed bottom-5 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:max-w-sm w-auto sm:w-full pointer-events-none';
         document.body.appendChild(container);
     }
 
@@ -232,7 +232,8 @@ async function updateCartItem(input) {
 }
 
 function formatMoney(amount) {
-    const currency = window.CURRENCY_SYMBOL || 'Rs. ';
+    let currency = window.CURRENCY_SYMBOL || 'Rs. ';
+    if (/^\d+$/.test(String(currency).trim())) currency = 'Rs. ';
     const num = Number(amount) || 0;
     const isWhole = Math.abs(num - Math.round(num)) < 0.005;
     return currency + num.toLocaleString('en-US', {

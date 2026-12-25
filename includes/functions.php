@@ -172,7 +172,8 @@ function require_admin(): void {
 function format_price($price): string {
     $num = (float)$price;
     $decimals = (abs($num - round($num)) < 0.005) ? 0 : 2;
-    return CURRENCY_SYMBOL . number_format($num, $decimals);
+    $sym = preg_match('/^\d+$/', trim(CURRENCY_SYMBOL)) ? 'Rs. ' : CURRENCY_SYMBOL;
+    return $sym . number_format($num, $decimals);
 }
 
 /**

@@ -48,17 +48,36 @@ $mailUrl = 'mailto:' . APP_BILLING_EMAIL . "?subject={$mailSubject}&body={$mailB
     </div>
 </div>
 <?php else: ?>
-<!-- Mobile Pinned Bottom Bar & Desktop Floating "Buy This Project" Button -->
-<div class="no-print fixed bottom-0 inset-x-0 sm:inset-x-auto sm:bottom-5 sm:left-5 z-50 bg-slate-950/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border-t border-white/10 sm:border-0 px-3 py-2.5 sm:p-0 shadow-2xl sm:shadow-none">
-    <div class="flex items-center justify-between sm:justify-start gap-2 max-w-md mx-auto sm:max-w-none">
-        <button type="button" onclick="openBuyProjectModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-emerald-900/40 ring-1 sm:ring-2 ring-white/30 transition-all hover:scale-105 cursor-pointer">
-            <i class="fa-brands fa-whatsapp text-base sm:text-lg"></i>
-            <span>Buy This Project</span>
-        </button>
-        <a href="<?= e($mailUrl) ?>" class="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 shadow" aria-label="Email Seller">
-            <i class="fa-solid fa-envelope text-sm"></i>
-        </a>
+<!-- In-Flow Bottom "Buy This Project" CTA (Mobile-safe: NEVER overlaps text, images, or video players) -->
+<section class="no-print sm:hidden w-full px-4 py-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 text-white">
+    <div class="max-w-md mx-auto text-center space-y-3">
+        <p class="text-xs font-black uppercase tracking-wider text-amber-300">This Website Is For Sale</p>
+        <p class="text-sm font-semibold text-white/95">Want this complete store with source code &amp; admin panel?</p>
+        <div class="flex flex-col gap-2">
+            <button type="button" onclick="openBuyProjectModal()" class="w-full py-3 px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span>Buy This Project</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-emerald-200"></i>
+                    <span>WhatsApp</span>
+                </a>
+                <a href="<?= e($mailUrl) ?>" class="py-2.5 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-envelope text-sky-200"></i>
+                    <span>Email</span>
+                </a>
+            </div>
+        </div>
     </div>
+</section>
+
+<!-- Desktop Floating "Buy This Project" Pill Button -->
+<div class="no-print hidden sm:block fixed bottom-5 left-5 z-50">
+    <button type="button" onclick="openBuyProjectModal()" class="flex items-center gap-2.5 px-5 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm uppercase tracking-wider shadow-2xl shadow-emerald-900/40 ring-2 ring-white/30 transition-all hover:scale-105 cursor-pointer">
+        <i class="fa-brands fa-whatsapp text-lg"></i>
+        <span>Buy This Project</span>
+    </button>
 </div>
 
 <!-- Buy This Project Modal -->

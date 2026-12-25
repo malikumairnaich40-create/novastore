@@ -50,9 +50,17 @@ define('APP_WHATSAPP_NUMBER', getenv('APP_WHATSAPP_NUMBER') ?: '923117857616');
 define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'malikumairnaich40@gmail.com');
 define('APP_ADDRESS', getenv('APP_ADDRESS') ?: 'Pakistan • Worldwide Delivery');
 define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'PKR');
-define('CURRENCY_SYMBOL', getenv('CURRENCY_SYMBOL') ?: 'Rs. ');
+$rawCurrencySymbol = getenv('CURRENCY_SYMBOL');
+// Guard against corrupted/numeric env values (e.g. "262145" appearing before prices)
+if ($rawCurrencySymbol === false || trim($rawCurrencySymbol) === '' || preg_match('/^\d+$/', trim($rawCurrencySymbol))) {
+    $resolvedCurrencySymbol = 'Rs. ';
+} else {
+    $resolvedCurrencySymbol = $rawCurrencySymbol;
+}
+define('CURRENCY_SYMBOL', $resolvedCurrencySymbol);
 define('TAX_RATE', getenv('TAX_RATE') !== false ? (float)getenv('TAX_RATE') : 0.08);
-define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 5000.00);
+$rawFreeShip = getenv('FREE_SHIPPING_THRESHOLD');
+define('FREE_SHIPPING_THRESHOLD', ($rawFreeShip !== false && (float)$rawFreeShip >= 500) ? (float)$rawFreeShip : 5000.00);
 define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 250.00);
 
 // Show "This Website Is For Sale" banner & "Buy This Project" button on every page

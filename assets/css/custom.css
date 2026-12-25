@@ -16,13 +16,10 @@ img {
     max-width: 100%;
 }
 
-/* Reserve bottom space so fixed mobile "Buy This Project" bar never covers content */
-body.has-sale-bar {
-    padding-bottom: 72px;
-}
+/* Bottom spacing only on desktop where the floating pill is displayed */
 @media (min-width: 640px) {
     body.has-sale-bar {
-        padding-bottom: 0;
+        padding-bottom: 16px;
     }
 }
 
