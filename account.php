@@ -172,7 +172,7 @@ require_once __DIR__ . '/includes/header.php';
                     <h2 class="text-xl font-black text-slate-900 tracking-tight">Order History (<?= count($userOrders) ?>)</h2>
 
                     <?php if (empty($userOrders)): ?>
-                        <div class="bg-white rounded-3xl p-12 text-center border border-slate-200/80">
+                        <div class="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/80">
                             <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl mb-4">
                                 <i class="fa-solid fa-box-open"></i>
                             </div>
@@ -231,7 +231,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <?php if (!$isCancelled): ?>
                                         <div class="pt-2">
                                             <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Delivery Status</p>
-                                            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                                            <div class="grid grid-cols-4 gap-1 sm:gap-2 text-center text-[10px] sm:text-xs">
                                                 <div class="space-y-1">
                                                     <div class="w-7 h-7 mx-auto rounded-full flex items-center justify-center font-bold <?= $currentStatusIndex >= 0 ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-500' ?>">
                                                         <i class="fa-solid fa-receipt text-[10px]"></i>

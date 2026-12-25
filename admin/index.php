@@ -104,7 +104,7 @@ for ($i = 5; $i >= 0; $i--) {
                 </div>
             </div>
             <div>
-                <p class="text-3xl font-black text-white"><?= format_price($totalRevenue) ?></p>
+                <p class="text-2xl sm:text-3xl font-black text-white break-words"><?= format_price($totalRevenue) ?></p>
                 <p class="text-xs text-emerald-400 font-semibold mt-1"><?= e($growthLabel) ?></p>
             </div>
         </div>

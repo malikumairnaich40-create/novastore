@@ -423,7 +423,7 @@ require_once __DIR__ . '/includes/header.php';
                                         </span>
                                     </div>
                                     <div>
-                                        <h4 class="text-xs font-bold text-slate-900 line-clamp-1"><?= e($item['name']) ?></h4>
+                                        <h4 class="text-xs font-bold text-slate-900 leading-snug break-words"><?= e($item['name']) ?></h4>
                                         <p class="text-[11px] text-slate-400"><?= format_price($item['effective_price']) ?> each</p>
                                     </div>
                                 </div>

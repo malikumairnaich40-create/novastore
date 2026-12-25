@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <?php if (empty($items)): ?>
-        <div class="bg-white rounded-3xl p-12 sm:p-16 text-center border border-slate-200/80 shadow-sm max-w-xl mx-auto">
+        <div class="bg-white rounded-3xl p-8 sm:p-16 text-center border border-slate-200/80 shadow-sm max-w-xl mx-auto">
             <div class="w-20 h-20 rounded-3xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto text-3xl mb-6">
                 <i class="fa-solid fa-bag-shopping"></i>
             </div>

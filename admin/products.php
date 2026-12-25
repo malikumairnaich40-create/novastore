@@ -66,7 +66,7 @@ $products = $stmt->fetchAll();
     <!-- Filter & Search Bar -->
     <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         <form action="<?= BASE_URL ?>/admin/products.php" method="GET" class="w-full md:w-auto flex-1 flex flex-wrap items-center gap-3">
-            <div class="relative flex-1 min-w-[200px]">
+            <div class="relative w-full sm:flex-1 sm:min-w-[200px]">
                 <input type="text" name="q" value="<?= e($search) ?>" placeholder="Search by name or SKU..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:border-brand-500 outline-none">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
             </div>

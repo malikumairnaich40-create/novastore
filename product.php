@@ -69,14 +69,14 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="bg-white border-b border-slate-200/80 py-4">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav class="flex items-center text-xs font-semibold text-slate-500 space-x-2">
+        <nav class="flex flex-wrap items-center gap-y-1 text-xs font-semibold text-slate-500 gap-x-2">
             <a href="<?= BASE_URL ?>/index.php" class="hover:text-brand-600">Home</a>
             <span>/</span>
             <a href="<?= BASE_URL ?>/products.php" class="hover:text-brand-600">Products</a>
             <span>/</span>
             <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($product['category_slug']) ?>" class="hover:text-brand-600"><?= e($product['category_name']) ?></a>
             <span>/</span>
-            <span class="text-slate-900 font-bold truncate max-w-xs"><?= e($product['name']) ?></span>
+            <span class="text-slate-900 font-bold break-words"><?= e($product['name']) ?></span>
         </nav>
     </div>
 </div>
@@ -179,7 +179,7 @@ require_once __DIR__ . '/includes/header.php';
                             </button>
                         </div>
 
-                        <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart flex-1 min-w-[200px] py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base shadow-xl shadow-brand-600/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+                        <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart w-full sm:w-auto sm:flex-1 sm:min-w-[200px] py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base shadow-xl shadow-brand-600/20 hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
                             <i class="fa-solid fa-bag-shopping"></i>
                             <span>Add to Cart</span>
                         </button>

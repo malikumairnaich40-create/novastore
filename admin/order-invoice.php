@@ -66,7 +66,7 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
     </div>
 
     <!-- Printable Area (matches #invoice-print-area in custom.css) -->
-    <div id="invoice-print-area" class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 space-y-8">
+    <div id="invoice-print-area" class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-5 sm:p-12 space-y-6 sm:space-y-8">
 
         <div class="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-slate-200 pb-8">
             <div class="space-y-1">
@@ -92,7 +92,7 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-8 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 text-sm">
             <div>
                 <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Billed &amp; Shipped To</h4>
                 <div class="space-y-1 text-slate-700">
@@ -141,7 +141,7 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
         </div>
 
         <div class="flex justify-end pt-4 border-t border-slate-200">
-            <div class="w-72 space-y-2 text-sm">
+            <div class="w-full sm:w-72 space-y-2 text-sm">
                 <div class="flex justify-between text-slate-600">
                     <span>Subtotal</span>
                     <span class="font-bold text-slate-900"><?= format_price($order['subtotal']) ?></span>

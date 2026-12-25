@@ -68,13 +68,13 @@ require_once __DIR__ . '/includes/header.php';
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
 
     <!-- Success Banner -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-8 sm:p-12 shadow-sm text-center mb-8 no-print">
-        <div class="w-20 h-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-3xl mb-6 ring-8 ring-emerald-50/50">
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-12 shadow-sm text-center mb-8 no-print">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl sm:text-3xl mb-5 sm:mb-6 ring-8 ring-emerald-50/50">
             <i class="fa-solid fa-circle-check"></i>
         </div>
 
         <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest">Order Confirmed</span>
-        <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mt-1">Thank You For Your Order!</h1>
+        <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mt-1">Thank You For Your Order!</h1>
         <p class="text-slate-500 text-sm sm:text-base mt-2 max-w-md mx-auto">
             Save your order reference below. You can print this receipt or check status in your account dashboard.
         </p>
@@ -101,7 +101,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Receipt Card Details (Printable Area) -->
-    <div id="invoice-print-area" class="bg-white rounded-3xl border border-slate-200/80 p-8 sm:p-10 shadow-sm space-y-8">
+    <div id="invoice-print-area" class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-10 shadow-sm space-y-6 sm:space-y-8">
 
         <div class="flex flex-col sm:flex-row justify-between sm:items-center pb-6 border-b border-slate-100 gap-4">
             <div>

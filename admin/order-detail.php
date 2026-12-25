@@ -159,7 +159,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="p-6 bg-slate-900/40 border-t border-slate-800 flex justify-end">
-                    <div class="w-72 space-y-2 text-sm">
+                    <div class="w-full sm:w-72 space-y-2 text-sm">
                         <div class="flex justify-between text-slate-400">
                             <span>Subtotal</span>
                             <span class="font-bold text-white"><?= format_price($order['subtotal']) ?></span>

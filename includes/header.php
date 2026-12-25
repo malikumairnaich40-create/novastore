@@ -220,11 +220,11 @@ $activeCategorySlug = $_GET['category'] ?? '';
             </div>
             <div class="pt-4 border-t border-slate-100">
                 <p class="px-3 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Categories</p>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     <?php foreach ($navCategories as $cat): ?>
-                        <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($cat['slug']) ?>" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-50 text-sm text-slate-700">
-                            <i class="fa-solid <?= e($cat['icon'] ?: 'fa-tag') ?> text-brand-500 text-xs"></i>
-                            <span class="truncate"><?= e($cat['name']) ?></span>
+                        <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($cat['slug']) ?>" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-sm text-slate-700">
+                            <i class="fa-solid <?= e($cat['icon'] ?: 'fa-tag') ?> text-brand-500 text-xs w-4 text-center shrink-0"></i>
+                            <span class="break-words"><?= e($cat['name']) ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>

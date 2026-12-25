@@ -150,7 +150,7 @@ $adminInitial = strtoupper(substr($currentAdmin['name'] ?? 'A', 0, 1));
 
         <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
 
-        <header class="h-20 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 flex items-center justify-between px-6 sm:px-8 z-30 shrink-0">
+        <header class="h-16 sm:h-20 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 flex items-center justify-between px-4 sm:px-8 z-30 shrink-0 gap-2">
             <div class="flex items-center gap-4">
                 <button type="button" id="admin-mobile-toggle" class="md:hidden text-slate-400 hover:text-white p-2" aria-label="Toggle Sidebar">
                     <i class="fa-solid fa-bars text-lg"></i>
@@ -179,4 +179,4 @@ $adminInitial = strtoupper(substr($currentAdmin['name'] ?? 'A', 0, 1));
             </script>
         <?php endif; ?>
 
-        <main class="flex-1 overflow-y-auto p-6 sm:p-8">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-8">

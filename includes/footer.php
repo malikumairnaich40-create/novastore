@@ -6,7 +6,7 @@
         <!-- Newsletter Section -->
         <div class="border-b border-slate-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div class="bg-gradient-to-r from-brand-900/60 to-slate-800 p-8 sm:p-10 rounded-3xl border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-8">
+                <div class="bg-gradient-to-r from-brand-900/60 to-slate-800 p-6 sm:p-10 rounded-3xl border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-8">
                     <div class="max-w-xl text-center lg:text-left">
                         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-brand-500/20 text-brand-300 mb-3 border border-brand-500/30">
                             <i class="fa-solid fa-envelope-open-text mr-1.5"></i> Subscribe & Save

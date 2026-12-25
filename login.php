@@ -88,7 +88,7 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="max-w-md mx-auto px-4 py-16 sm:py-24">
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-8 sm:p-10 shadow-xl space-y-6">
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-10 shadow-xl space-y-6">
 
         <div class="text-center space-y-1">
             <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto text-xl mb-3 shadow-inner">

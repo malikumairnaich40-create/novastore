@@ -184,7 +184,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
         <div>
             <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Browse Departments</span>
-            <h2 class="text-3xl font-black text-slate-900 tracking-tight mt-1">Featured Categories</h2>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">Featured Categories</h2>
         </div>
         <a href="<?= BASE_URL ?>/products.php" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 hover:text-brand-700">
             <span>View All Categories</span>
@@ -218,7 +218,7 @@ require_once __DIR__ . '/includes/header.php';
                 </span>
                 <span class="text-xs text-slate-400">Limited-time deals ending tonight</span>
             </div>
-            <h2 class="text-3xl font-black text-white tracking-tight">Today's Hottest Deals</h2>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Today's Hottest Deals</h2>
         </div>
 
         <!-- Live Countdown Clock (ticks every second via main.js) -->
@@ -277,7 +277,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
         <div>
             <span class="text-xs font-bold text-brand-600 uppercase tracking-widest">Handpicked Selections</span>
-            <h2 class="text-3xl font-black text-slate-900 tracking-tight mt-1">Featured Products</h2>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">Featured Products</h2>
         </div>
         <a href="<?= BASE_URL ?>/products.php" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 hover:text-brand-700">
             <span>Explore All <?= $totalActiveProducts ?> Products</span>
