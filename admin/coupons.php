@@ -102,7 +102,7 @@ $coupons = $pdo->query("SELECT * FROM coupons ORDER BY created_at DESC")->fetchA
             <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Type</label>
             <select name="discount_type" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs">
                 <option value="percent">Percent (%)</option>
-                <option value="fixed">Fixed (<?= e(CURRENCY_SYMBOL) ?>)</option>
+                <option value="fixed">Fixed (<?= e(trim(CURRENCY_SYMBOL)) ?>)</option>
             </select>
         </div>
         <div>

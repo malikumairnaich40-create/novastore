@@ -51,8 +51,9 @@ define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'malikumairnaich40@gm
 define('APP_ADDRESS', getenv('APP_ADDRESS') ?: 'Pakistan • Worldwide Delivery');
 define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'PKR');
 $rawCurrencySymbol = getenv('CURRENCY_SYMBOL');
-// Guard against corrupted/numeric env values (e.g. "262145" appearing before prices)
-if ($rawCurrencySymbol === false || trim($rawCurrencySymbol) === '' || preg_match('/^\d+$/', trim($rawCurrencySymbol))) {
+$allowedCurrencySymbols = ['Rs.', 'Rs. ', 'PKR ', 'PKR', '$', '€', '£', 'AED ', 'SAR ', '₹'];
+// Strictly allow only valid currency symbols (never numeric/corrupt env values)
+if ($rawCurrencySymbol === false || !in_array($rawCurrencySymbol, $allowedCurrencySymbols, true)) {
     $resolvedCurrencySymbol = 'Rs. ';
 } else {
     $resolvedCurrencySymbol = $rawCurrencySymbol;

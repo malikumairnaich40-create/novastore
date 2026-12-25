@@ -7,11 +7,11 @@ $pageTitle = 'Products Catalog - ' . APP_NAME;
 
 $pdo = db();
 
-// Input Filters
+// Input Filters (strip commas if user enters e.g. 1,500 or 15,000)
 $search       = trim($_GET['q'] ?? '');
 $categorySlug = trim($_GET['category'] ?? '');
-$minPriceRaw  = $_GET['min_price'] ?? '';
-$maxPriceRaw  = $_GET['max_price'] ?? '';
+$minPriceRaw  = str_replace(',', '', trim((string)($_GET['min_price'] ?? '')));
+$maxPriceRaw  = str_replace(',', '', trim((string)($_GET['max_price'] ?? '')));
 $minPrice     = $minPriceRaw !== '' ? filter_var($minPriceRaw, FILTER_VALIDATE_FLOAT) : null;
 $maxPrice     = $maxPriceRaw !== '' ? filter_var($maxPriceRaw, FILTER_VALIDATE_FLOAT) : null;
 $inStockOnly  = isset($_GET['in_stock']) && $_GET['in_stock'] === '1';
@@ -122,6 +122,16 @@ $categories = $pdo->query("
     ORDER BY c.name ASC
 ")->fetchAll();
 
+// Fetch actual catalog min/max PKR price range for sidebar hint
+$rangeRow = $pdo->query("
+    SELECT MIN(COALESCE(p.sale_price, p.price)) as min_p, MAX(COALESCE(p.sale_price, p.price)) as max_p
+    FROM products p
+    JOIN categories c ON p.category_id = c.id
+    WHERE p.status = 'active' AND c.status = 'active'
+")->fetch();
+$catalogMinPrice = (float)($rangeRow['min_p'] ?? 500);
+$catalogMaxPrice = (float)($rangeRow['max_p'] ?? 15000);
+
 $hasActiveFilters = ($search !== '' || $categorySlug !== '' || ($minPrice !== null && $minPrice !== false) || ($maxPrice !== null && $maxPrice !== false) || $inStockOnly || $featuredOnly || $onSaleOnly);
 
 require_once __DIR__ . '/includes/header.php';
@@ -187,10 +197,11 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="pt-4 border-t border-slate-100">
-                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Price Range (<?= e(CURRENCY_SYMBOL) ?>)</label>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Price Range (<?= e(trim(CURRENCY_SYMBOL)) ?>)</label>
+                        <p class="text-[11px] text-slate-500 mb-3"><?= format_price($catalogMinPrice) ?> – <?= format_price($catalogMaxPrice) ?></p>
                         <div class="grid grid-cols-2 gap-2">
-                            <input type="number" step="0.01" min="0" name="min_price" value="<?= $minPrice !== null && $minPrice !== false ? e((string)$minPrice) : '' ?>" placeholder="Min" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
-                            <input type="number" step="0.01" min="0" name="max_price" value="<?= $maxPrice !== null && $maxPrice !== false ? e((string)$maxPrice) : '' ?>" placeholder="Max" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                            <input type="number" step="1" min="0" name="min_price" value="<?= $minPrice !== null && $minPrice !== false ? e((string)(int)round((float)$minPrice)) : '' ?>" placeholder="Min (500)" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                            <input type="number" step="1" min="0" name="max_price" value="<?= $maxPrice !== null && $maxPrice !== false ? e((string)(int)round((float)$maxPrice)) : '' ?>" placeholder="Max (15000)" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
                         </div>
                     </div>
 

@@ -110,7 +110,7 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
                 <div class="space-y-1 text-slate-700">
                     <p><span class="text-slate-500">Method:</span> <strong class="uppercase"><?= e($order['payment_method']) ?></strong></p>
                     <p><span class="text-slate-500">Fulfillment:</span> <strong class="capitalize"><?= e($order['order_status']) ?></strong></p>
-                    <p><span class="text-slate-500">Currency:</span> <?= e(APP_CURRENCY_CODE) ?> (<?= e(CURRENCY_SYMBOL) ?>)</p>
+                    <p><span class="text-slate-500">Currency:</span> <?= e(APP_CURRENCY_CODE) ?> (<?= e(trim(CURRENCY_SYMBOL)) ?>)</p>
                 </div>
             </div>
         </div>

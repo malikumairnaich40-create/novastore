@@ -169,12 +169,12 @@ $categories = $pdo->query("SELECT id, name FROM categories WHERE status = 'activ
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Regular Price (<?= e(CURRENCY_SYMBOL) ?>) *</label>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Regular Price (<?= e(trim(CURRENCY_SYMBOL)) ?>) *</label>
                     <input type="number" step="0.01" min="0" name="price" value="<?= e($_POST['price'] ?? '') ?>" required placeholder="249.99" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Sale Price (<?= e(CURRENCY_SYMBOL) ?>)</label>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Sale Price (<?= e(trim(CURRENCY_SYMBOL)) ?>)</label>
                     <input type="number" step="0.01" min="0.01" name="sale_price" value="<?= e($_POST['sale_price'] ?? '') ?>" placeholder="199.99" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
                 </div>
 
