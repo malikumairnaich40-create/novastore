@@ -423,7 +423,7 @@ function restore_order_stock(PDO $pdo, int $orderId): void {
 function deduct_order_stock(PDO $pdo, int $orderId): void {
     $stmt = $pdo->prepare("SELECT product_id, product_name, quantity FROM order_items WHERE order_id = ? AND product_id IS NOT NULL");
     $stmt->execute([$orderId]);
-    $upd = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?");
+    $upd = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= (? + 0)");
     foreach ($stmt->fetchAll() as $item) {
         $upd->execute([(int)$item['quantity'], (int)$item['product_id'], (int)$item['quantity']]);
         if ($upd->rowCount() === 0) {

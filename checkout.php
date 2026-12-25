@@ -203,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 INSERT INTO order_items (order_id, product_id, product_name, product_image, price, quantity, total_price)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             ");
-            $stockStmt = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?");
+            $stockStmt = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= (? + 0)");
 
             foreach ($lockedItems as $item) {
                 $itemStmt->execute([

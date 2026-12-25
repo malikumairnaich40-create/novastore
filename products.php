@@ -48,13 +48,13 @@ if ($categorySlug !== '') {
 }
 
 if ($minPrice !== false && $minPrice !== null && $minPrice >= 0) {
-    $whereClauses[] = "COALESCE(p.sale_price, p.price) >= ?";
-    $params[] = $minPrice;
+    $whereClauses[] = "(COALESCE(p.sale_price, p.price) + 0) >= (? + 0)";
+    $params[] = (float)$minPrice;
 }
 
 if ($maxPrice !== false && $maxPrice !== null && $maxPrice > 0) {
-    $whereClauses[] = "COALESCE(p.sale_price, p.price) <= ?";
-    $params[] = $maxPrice;
+    $whereClauses[] = "(COALESCE(p.sale_price, p.price) + 0) <= (? + 0)";
+    $params[] = (float)$maxPrice;
 }
 
 if ($inStockOnly) {
@@ -241,6 +241,7 @@ require_once __DIR__ . '/includes/header.php';
                         <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: Low to High</option>
                         <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: High to Low</option>
                         <option value="name_asc" <?= $sort === 'name_asc' ? 'selected' : '' ?>>Name: A to Z</option>
+                        <option value="name_desc" <?= $sort === 'name_desc' ? 'selected' : '' ?>>Name: Z to A</option>
                         <option value="popular" <?= $sort === 'popular' ? 'selected' : '' ?>>Popularity</option>
                     </select>
                 </form>
