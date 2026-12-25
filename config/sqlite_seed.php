@@ -144,9 +144,9 @@ function initialize_sqlite_database(PDO $pdo): void {
 
         // Seed Users (admin123 / customer123)
         $userStmt = $pdo->prepare("INSERT INTO users (id, role, name, email, password_hash, phone, address, city, state, zip_code, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $userStmt->execute([1, 'admin', 'Store Administrator', 'admin@ecommerce.com', '$2y$10$p3oppyexnplZni4/ET4sUOc3yXox2rs4r0EmTkkSaYT3llVTmynyi', '+1 (800) 555-0199', '100 Market Street, Suite 400', 'San Francisco', 'California', '94105', 'United States']);
-        $userStmt->execute([2, 'customer', 'Alex Johnson', 'customer@ecommerce.com', '$2y$10$QZRxqWwhA6ajwkYXWqZ.punew9iUB./i8p4Y4NA3WSttm8ifxKIjS', '+1 (555) 432-8765', '215 Sunset Boulevard, Suite 12', 'Los Angeles', 'California', '90028', 'United States']);
-        $userStmt->execute([3, 'customer', 'Sarah Miller', 'sarah@ecommerce.com', '$2y$10$QZRxqWwhA6ajwkYXWqZ.punew9iUB./i8p4Y4NA3WSttm8ifxKIjS', '+1 (555) 890-1234', '456 Grand Avenue Apt 3B', 'New York', 'New York', '10001', 'United States']);
+        $userStmt->execute([1, 'admin', 'Store Administrator', 'admin@ecommerce.com', '$2y$10$p3oppyexnplZni4/ET4sUOc3yXox2rs4r0EmTkkSaYT3llVTmynyi', '03117857616', 'Online Store Headquarters', 'Lahore', 'Punjab', '54000', 'Pakistan']);
+        $userStmt->execute([2, 'customer', 'Alex Johnson', 'customer@ecommerce.com', '$2y$10$QZRxqWwhA6ajwkYXWqZ.punew9iUB./i8p4Y4NA3WSttm8ifxKIjS', '03000000001', 'Demo Street 12', 'Karachi', 'Sindh', '74000', 'Pakistan']);
+        $userStmt->execute([3, 'customer', 'Sarah Miller', 'sarah@ecommerce.com', '$2y$10$QZRxqWwhA6ajwkYXWqZ.punew9iUB./i8p4Y4NA3WSttm8ifxKIjS', '03000000002', 'Demo Avenue 45', 'Islamabad', 'ICT', '44000', 'Pakistan']);
 
         // Seed Coupons
         $cpnStmt = $pdo->prepare("INSERT INTO coupons (id, code, discount_type, discount_value, min_order_amount, max_uses, used_count, expires_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -193,9 +193,9 @@ function initialize_sqlite_database(PDO $pdo): void {
         $m2 = date('Y-m-d H:i:s', strtotime('-2 months'));
 
         $ordStmt = $pdo->prepare("INSERT INTO orders (id, user_id, order_number, coupon_code, subtotal, tax_amount, shipping_fee, discount_amount, total_amount, payment_method, payment_status, order_status, shipping_name, shipping_email, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_zip, shipping_country, order_notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $ordStmt->execute([1, 2, 'ORD-20261001-8492', null, 349.98, 28.00, 0.00, 0.00, 377.98, 'card', 'paid', 'delivered', 'Alex Johnson', 'customer@ecommerce.com', '+1 (555) 432-8765', '215 Sunset Boulevard, Suite 12', 'Los Angeles', 'California', '90028', 'United States', 'Please ring doorbell upon delivery.', $m2]);
-        $ordStmt->execute([2, 3, 'ORD-20261002-3921', null, 199.99, 16.00, 0.00, 0.00, 215.99, 'cod', 'pending', 'processing', 'Sarah Miller', 'sarah@ecommerce.com', '+1 (555) 890-1234', '456 Grand Avenue Apt 3B', 'New York', 'New York', '10001', 'United States', 'Leave package with doorman.', $m1]);
-        $ordStmt->execute([3, 2, 'ORD-20261004-7128', null, 169.00, 13.52, 0.00, 0.00, 182.52, 'card', 'paid', 'pending', 'Alex Johnson', 'customer@ecommerce.com', '+1 (555) 432-8765', '215 Sunset Boulevard, Suite 12', 'Los Angeles', 'California', '90028', 'United States', '', $m0]);
+        $ordStmt->execute([1, 2, 'ORD-20261001-8492', null, 349.98, 28.00, 0.00, 0.00, 377.98, 'card', 'paid', 'delivered', 'Alex Johnson', 'customer@ecommerce.com', '03000000001', 'Demo Street 12', 'Karachi', 'Sindh', '74000', 'Pakistan', 'Sample delivered order.', $m2]);
+        $ordStmt->execute([2, 3, 'ORD-20261002-3921', null, 199.99, 16.00, 0.00, 0.00, 215.99, 'cod', 'pending', 'processing', 'Sarah Miller', 'sarah@ecommerce.com', '03000000002', 'Demo Avenue 45', 'Islamabad', 'ICT', '44000', 'Pakistan', 'Sample COD order in processing.', $m1]);
+        $ordStmt->execute([3, 2, 'ORD-20261004-7128', null, 169.00, 13.52, 0.00, 0.00, 182.52, 'card', 'paid', 'pending', 'Alex Johnson', 'customer@ecommerce.com', '03000000001', 'Demo Street 12', 'Karachi', 'Sindh', '74000', 'Pakistan', '', $m0]);
 
         // Seed Order Items
         $oiStmt = $pdo->prepare("INSERT INTO order_items (id, order_id, product_id, product_name, product_image, price, quantity, total_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");

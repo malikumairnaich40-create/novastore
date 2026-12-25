@@ -65,6 +65,8 @@ $activeCategorySlug = $_GET['category'] ?? '';
 </head>
 <body class="flex flex-col min-h-full bg-slate-50 text-slate-800">
 
+    <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
+
     <!-- Top Announcement Bar -->
     <div class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">

@@ -308,7 +308,7 @@ require_once __DIR__ . '/includes/header.php';
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Phone Number</label>
-                                <input type="tel" name="phone" value="<?= e($currentUser['phone'] ?? '') ?>" placeholder="+1 (555) 000-0000" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                                <input type="tel" name="phone" value="<?= e($currentUser['phone'] ?? '') ?>" placeholder="03117857616" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                             </div>
 
                             <div>

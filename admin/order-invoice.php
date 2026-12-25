@@ -51,7 +51,9 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
 </head>
 <body class="bg-slate-100 text-slate-800 p-4 sm:p-8 font-sans antialiased">
 
-    <div class="max-w-4xl mx-auto mb-6 flex items-center justify-between no-print">
+    <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
+
+    <div class="max-w-4xl mx-auto mb-6 mt-4 flex items-center justify-between no-print">
         <a href="<?= BASE_URL ?>/admin/order-detail.php?id=<?= (int)$order['id'] ?>" class="text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left"></i> Back to Order Details
         </a>
@@ -171,6 +173,8 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
         </div>
 
     </div>
+
+    <?php $salePart = 'floating'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
 
 </body>
 </html>

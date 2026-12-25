@@ -310,12 +310,12 @@ require_once __DIR__ . '/includes/header.php';
 
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Email Address *</label>
-                            <input type="email" name="shipping_email" value="<?= e($_POST['shipping_email'] ?? $currentUser['email'] ?? '') ?>" required placeholder="alex@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
+                            <input type="email" name="shipping_email" value="<?= e($_POST['shipping_email'] ?? $currentUser['email'] ?? '') ?>" required placeholder="your@email.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Phone Number *</label>
-                            <input type="tel" name="shipping_phone" value="<?= e($_POST['shipping_phone'] ?? $currentUser['phone'] ?? '') ?>" required placeholder="+1 (555) 019-2834" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
+                            <input type="tel" name="shipping_phone" value="<?= e($_POST['shipping_phone'] ?? $currentUser['phone'] ?? '') ?>" required placeholder="03117857616" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
                         </div>
 
                         <div class="sm:col-span-2">

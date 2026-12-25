@@ -108,6 +108,8 @@
         </div>
     </footer>
 
+    <?php $salePart = 'floating'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
+
     <!-- Frontend Core Scripts -->
     <script src="<?= BASE_URL ?>/assets/js/main.js"></script>
 </body>

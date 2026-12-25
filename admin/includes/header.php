@@ -148,6 +148,8 @@ $adminInitial = strtoupper(substr($currentAdmin['name'] ?? 'A', 0, 1));
     <!-- Main Workspace Container -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-900">
 
+        <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
+
         <header class="h-20 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 flex items-center justify-between px-6 sm:px-8 z-30 shrink-0">
             <div class="flex items-center gap-4">
                 <button type="button" id="admin-mobile-toggle" class="md:hidden text-slate-400 hover:text-white p-2" aria-label="Toggle Sidebar">

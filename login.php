@@ -127,7 +127,7 @@ require_once __DIR__ . '/includes/header.php';
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Email Address</label>
                 <div class="relative">
-                    <input type="email" name="email" id="login-email" value="<?= e($_POST['email'] ?? '') ?>" required placeholder="alex@example.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
+                    <input type="email" name="email" id="login-email" value="<?= e($_POST['email'] ?? '') ?>" required placeholder="your@email.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm outline-none">
                     <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
                 </div>
             </div>

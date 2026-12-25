@@ -1,6 +1,8 @@
         </main>
     </div>
 
+    <?php $salePart = 'floating'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
+
     <!-- Frontend Core Scripts for AJAX and Toasts -->
     <script src="<?= BASE_URL ?>/assets/js/main.js"></script>
     <script>

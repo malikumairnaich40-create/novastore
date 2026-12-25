@@ -45,14 +45,19 @@ if (session_status() === PHP_SESSION_NONE) {
 // Application & Store Constants (override via .env)
 define('APP_NAME', getenv('APP_NAME') ?: 'NovaStore');
 define('APP_TAGLINE', getenv('APP_TAGLINE') ?: 'Premium Multi-Category Store');
-define('APP_SUPPORT_PHONE', getenv('APP_SUPPORT_PHONE') ?: '+1 (800) 555-0199');
-define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'support@yourstore.com');
-define('APP_ADDRESS', getenv('APP_ADDRESS') ?: '100 Market Street, Suite 400, San Francisco, CA 94105');
+define('APP_SUPPORT_PHONE', getenv('APP_SUPPORT_PHONE') ?: '03117857616');
+define('APP_WHATSAPP_NUMBER', getenv('APP_WHATSAPP_NUMBER') ?: '923117857616');
+define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'malikumairnaich40@gmail.com');
+define('APP_ADDRESS', getenv('APP_ADDRESS') ?: 'Pakistan • Worldwide Delivery');
 define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'USD');
 define('CURRENCY_SYMBOL', getenv('CURRENCY_SYMBOL') ?: '$');
 define('TAX_RATE', getenv('TAX_RATE') !== false ? (float)getenv('TAX_RATE') : 0.08);
 define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 100.00);
 define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 9.99);
+
+// Show "This Website Is For Sale" banner & "Buy This Project" button on every page
+// Set FOR_SALE_MODE=false in .env after selling/handing over to a buyer.
+define('FOR_SALE_MODE', getenv('FOR_SALE_MODE') !== false ? filter_var(getenv('FOR_SALE_MODE'), FILTER_VALIDATE_BOOLEAN) : true);
 
 // Directory Paths
 define('BASE_PATH', dirname(__DIR__));
@@ -80,11 +85,11 @@ if (getenv('APP_URL')) {
     define('BASE_URL', $protocol . $host . $rootSubfolder);
 }
 
-// Include Database (auto-boots embedded SQLite if MySQL is not configured in .env)
+// Include Database (auto-boots embedded SQLite without requiring MySQL!)
 require_once __DIR__ . '/db.php';
 
 // DEMO_MODE: honor APP_DEMO_MODE if explicitly set in .env;
-// otherwise enable automatically only for zero-setup SQLite client demos.
+// otherwise enable automatically for zero-setup SQLite client demos.
 if (getenv('APP_DEMO_MODE') !== false) {
     define('DEMO_MODE', filter_var(getenv('APP_DEMO_MODE'), FILTER_VALIDATE_BOOLEAN));
 } else {
