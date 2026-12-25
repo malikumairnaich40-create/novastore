@@ -1,15 +1,13 @@
 <?php
 /**
  * Admin Panel - Category Management (Full CRUD)
+ * POST handling runs BEFORE header output to avoid "headers already sent".
  */
-$adminTitle = 'Category Management - NovaStore';
-$activePage = 'categories';
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/auth_check.php';
 
 $pdo = db();
 $errors = [];
 
-// Handle Category Actions (Add, Edit, Delete, Toggle Status)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf_token()) {
         $errors[] = 'Invalid CSRF security token.';
@@ -19,13 +17,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'create' || $action === 'update') {
             $catId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
             $name = trim($_POST['name'] ?? '');
-            $slug = trim($_POST['slug'] ?? '') ?: slugify($name);
+            $slug = slugify(trim($_POST['slug'] ?? '') ?: $name);
             $description = trim($_POST['description'] ?? '');
             $icon = trim($_POST['icon'] ?? 'fa-box');
-            $status = in_array($_POST['status'] ?? 'active', ['active', 'inactive']) ? $_POST['status'] : 'active';
+            $status = in_array($_POST['status'] ?? 'active', ['active', 'inactive'], true) ? $_POST['status'] : 'active';
             $imageUrl = trim($_POST['image_url'] ?? '');
 
-            // Handle file upload if provided
+            if ($imageUrl !== '' && !is_valid_image_ref($imageUrl)) {
+                $errors[] = 'Invalid image URL. Use an http(s) URL or upload an image file.';
+            }
+
             if (!empty($_FILES['image_file']['name'])) {
                 $uploadRes = upload_image($_FILES['image_file'], 'categories');
                 if ($uploadRes['success']) {
@@ -35,11 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            if (empty($name)) {
+            if ($name === '') {
                 $errors[] = 'Category name is required.';
             }
 
-            // Check slug uniqueness
             if (empty($errors)) {
                 if ($action === 'create') {
                     $slugCheck = $pdo->prepare("SELECT id FROM categories WHERE slug = ?");
@@ -48,11 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $slug .= '-' . time();
                     }
 
-                    $insert = $pdo->prepare("
-                        INSERT INTO categories (name, slug, description, image, icon, status) 
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    ");
-                    $insert->execute([$name, $slug, $description, $imageUrl, $icon, $status]);
+                    $pdo->prepare("INSERT INTO categories (name, slug, description, image, icon, status) VALUES (?, ?, ?, ?, ?, ?)")
+                        ->execute([$name, $slug, $description, $imageUrl !== '' ? $imageUrl : null, $icon, $status]);
                     set_flash('success', "Category \"{$name}\" created successfully.");
                 } else {
                     $slugCheck = $pdo->prepare("SELECT id FROM categories WHERE slug = ? AND id != ?");
@@ -61,12 +58,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $slug .= '-' . time();
                     }
 
-                    $update = $pdo->prepare("
-                        UPDATE categories 
-                        SET name = ?, slug = ?, description = ?, image = COALESCE(NULLIF(?, ''), image), icon = ?, status = ? 
+                    $pdo->prepare("
+                        UPDATE categories
+                        SET name = ?, slug = ?, description = ?, image = COALESCE(NULLIF(?, ''), image), icon = ?, status = ?
                         WHERE id = ?
-                    ");
-                    $update->execute([$name, $slug, $description, $imageUrl, $icon, $status, $catId]);
+                    ")->execute([$name, $slug, $description, $imageUrl, $icon, $status, $catId]);
                     set_flash('success', "Category \"{$name}\" updated successfully.");
                 }
 
@@ -76,16 +72,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'delete') {
             $catId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
             if ($catId) {
-                // Check if category has products
                 $pCount = $pdo->prepare("SELECT COUNT(*) FROM products WHERE category_id = ?");
                 $pCount->execute([$catId]);
                 $count = (int)$pCount->fetchColumn();
 
                 if ($count > 0) {
-                    set_flash('error', "Cannot delete category: {$count} product(s) are currently assigned to it. Reassign or delete products first.");
+                    set_flash('error', "Cannot delete category: {$count} product(s) are currently assigned to it.");
                 } else {
-                    $del = $pdo->prepare("DELETE FROM categories WHERE id = ?");
-                    $del->execute([$catId]);
+                    $imgStmt = $pdo->prepare("SELECT image FROM categories WHERE id = ?");
+                    $imgStmt->execute([$catId]);
+                    delete_uploaded_image($imgStmt->fetchColumn() ?: null);
+
+                    $pdo->prepare("DELETE FROM categories WHERE id = ?")->execute([$catId]);
                     set_flash('success', 'Category deleted successfully.');
                 }
                 header('Location: ' . BASE_URL . '/admin/categories.php');
@@ -94,8 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'toggle_status') {
             $catId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
             if ($catId) {
-                $toggle = $pdo->prepare("UPDATE categories SET status = IF(status = 'active', 'inactive', 'active') WHERE id = ?");
-                $toggle->execute([$catId]);
+                $pdo->prepare("UPDATE categories SET status = IF(status = 'active', 'inactive', 'active') WHERE id = ?")
+                    ->execute([$catId]);
                 set_flash('success', 'Category status updated.');
                 header('Location: ' . BASE_URL . '/admin/categories.php');
                 exit;
@@ -104,19 +102,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Fetch all categories with product counts
+$adminTitle = 'Category Management';
+$activePage = 'categories';
+require_once __DIR__ . '/includes/header.php';
+
 $categories = $pdo->query("
-    SELECT c.*, COUNT(p.id) as product_count 
-    FROM categories c 
-    LEFT JOIN products p ON c.id = p.category_id 
-    GROUP BY c.id 
+    SELECT c.*, COUNT(p.id) as product_count
+    FROM categories c
+    LEFT JOIN products p ON c.id = p.category_id
+    GROUP BY c.id
     ORDER BY c.name ASC
 ")->fetchAll();
 ?>
 
 <div class="space-y-8">
-    
-    <!-- Header Controls -->
+
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h2 class="text-2xl font-black text-white tracking-tight">Category Management</h2>
@@ -136,7 +136,6 @@ $categories = $pdo->query("
         </div>
     <?php endif; ?>
 
-    <!-- Categories Grid / Table -->
     <div class="bg-slate-950 rounded-3xl border border-slate-800 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-300">
@@ -173,12 +172,12 @@ $categories = $pdo->query("
                                         <i class="fa-solid <?= e($cat['icon'] ?: 'fa-tag') ?>"></i>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 font-bold text-white"><?= $cat['product_count'] ?> items</td>
+                                <td class="px-6 py-4 font-bold text-white"><?= (int)$cat['product_count'] ?> items</td>
                                 <td class="px-6 py-4">
                                     <form action="<?= BASE_URL ?>/admin/categories.php" method="POST" class="inline">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="toggle_status">
-                                        <input type="hidden" name="category_id" value="<?= $cat['id'] ?>">
+                                        <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">
                                         <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold border transition-colors <?= $cat['status'] === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700' ?>">
                                             <?= ucfirst($cat['status']) ?>
                                         </button>
@@ -186,14 +185,14 @@ $categories = $pdo->query("
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" onclick="editCategory(<?= htmlspecialchars(json_encode($cat), ENT_QUOTES, 'UTF-8') ?>)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" title="Edit">
+                                        <button type="button" onclick='editCategory(<?= json_encode($cat, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" title="Edit">
                                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                                         </button>
-                                        
+
                                         <form action="<?= BASE_URL ?>/admin/categories.php" method="POST" onsubmit="return confirm('Are you sure you want to delete this category?');" class="inline">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="category_id" value="<?= $cat['id'] ?>">
+                                            <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">
                                             <button type="submit" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors" title="Delete">
                                                 <i class="fa-solid fa-trash-can text-xs"></i>
                                             </button>
@@ -255,7 +254,7 @@ $categories = $pdo->query("
             <div>
                 <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Image URL or Upload</label>
                 <input type="text" name="image_url" id="modalImageUrl" placeholder="https://images.unsplash.com/..." class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white text-sm focus:border-brand-500 outline-none mb-2">
-                <input type="file" name="image_file" accept="image/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700">
+                <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700">
             </div>
 
             <div class="pt-4 border-t border-slate-800 flex justify-end gap-3">

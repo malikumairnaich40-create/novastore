@@ -1,10 +1,9 @@
 <?php
 /**
  * Admin Panel - Edit Product
+ * POST handling and redirects run BEFORE header output.
  */
-$adminTitle = 'Edit Product - NovaStore';
-$activePage = 'product-edit';
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/auth_check.php';
 
 $pdo = db();
 $productId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -14,7 +13,6 @@ if (!$productId) {
     exit;
 }
 
-// Fetch product
 $stmt = $pdo->prepare("SELECT * FROM products WHERE id = ? LIMIT 1");
 $stmt->execute([$productId]);
 $product = $stmt->fetch();
@@ -25,87 +23,110 @@ if (!$product) {
     exit;
 }
 
-// Fetch categories for dropdown
-$categories = $pdo->query("SELECT id, name FROM categories ORDER BY name ASC")->fetchAll();
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf_token()) {
         $errors[] = 'Invalid security token. Please try again.';
-    }
+    } else {
+        $name         = trim($_POST['name'] ?? '');
+        $slug         = slugify(trim($_POST['slug'] ?? '') ?: $name);
+        $categoryId   = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
+        $skuRaw       = trim($_POST['sku'] ?? '');
+        $sku          = $skuRaw !== '' ? $skuRaw : null;
+        $price        = filter_input(INPUT_POST, 'price', FILTER_VALIDATE_FLOAT);
+        $salePriceRaw = trim($_POST['sale_price'] ?? '');
+        $salePrice    = $salePriceRaw !== '' ? filter_var($salePriceRaw, FILTER_VALIDATE_FLOAT) : null;
+        $stock        = filter_input(INPUT_POST, 'stock_quantity', FILTER_VALIDATE_INT);
+        $featured     = isset($_POST['featured']) ? 1 : 0;
+        $status       = in_array($_POST['status'] ?? 'active', ['active', 'inactive'], true) ? $_POST['status'] : 'active';
+        $shortDesc    = trim($_POST['short_description'] ?? '');
+        $desc         = trim($_POST['description'] ?? '');
+        $imageUrl     = trim($_POST['image_url'] ?? '') ?: $product['image'];
 
-    $name = trim($_POST['name'] ?? '');
-    $slug = trim($_POST['slug'] ?? '') ?: slugify($name);
-    $categoryId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
-    $sku = trim($_POST['sku'] ?? '');
-    $price = filter_input(INPUT_POST, 'price', FILTER_VALIDATE_FLOAT);
-    $salePrice = filter_input(INPUT_POST, 'sale_price', FILTER_VALIDATE_FLOAT);
-    $stock = filter_input(INPUT_POST, 'stock_quantity', FILTER_VALIDATE_INT);
-    $featured = isset($_POST['featured']) ? 1 : 0;
-    $status = in_array($_POST['status'] ?? 'active', ['active', 'inactive']) ? $_POST['status'] : 'active';
-    $shortDesc = trim($_POST['short_description'] ?? '');
-    $desc = trim($_POST['description'] ?? '');
-    $imageUrl = trim($_POST['image_url'] ?? '') ?: $product['image'];
+        if ($name === '') $errors[] = 'Product name is required.';
+        if (!$categoryId) $errors[] = 'Please select a category.';
+        if ($price === false || $price < 0) $errors[] = 'Please provide a valid regular price.';
+        if ($stock === false || $stock === null || $stock < 0) $stock = 0;
 
-    // Validations
-    if (empty($name)) $errors[] = 'Product name is required.';
-    if (!$categoryId) $errors[] = 'Please select a category.';
-    if ($price === false || $price < 0) $errors[] = 'Please provide a valid regular price.';
-    if ($stock === false || $stock < 0) $stock = 0;
-    if ($salePrice !== false && $salePrice >= $price) {
-        $errors[] = 'Sale price must be lower than the regular price.';
-    }
-
-    // Handle Image Upload if provided
-    if (!empty($_FILES['image_file']['name'])) {
-        $uploadResult = upload_image($_FILES['image_file'], 'products');
-        if ($uploadResult['success']) {
-            $imageUrl = $uploadResult['filename'];
-        } else {
-            $errors[] = $uploadResult['error'];
-        }
-    }
-
-    // Check slug uniqueness
-    if (empty($errors)) {
-        $slugCheck = $pdo->prepare("SELECT id FROM products WHERE slug = ? AND id != ?");
-        $slugCheck->execute([$slug, $productId]);
-        if ($slugCheck->fetch()) {
-            $slug .= '-' . time();
+        if ($salePriceRaw !== '') {
+            if ($salePrice === false || $salePrice <= 0) {
+                $errors[] = 'Sale price must be a positive number.';
+            } elseif ($price !== false && $salePrice >= $price) {
+                $errors[] = 'Sale price must be lower than the regular price.';
+            }
         }
 
-        $update = $pdo->prepare("
-            UPDATE products SET 
-                category_id = ?, name = ?, slug = ?, sku = ?, short_description = ?, description = ?, 
-                price = ?, sale_price = ?, stock_quantity = ?, featured = ?, image = ?, status = ?
-            WHERE id = ?
-        ");
+        if ($imageUrl !== '' && !is_valid_image_ref($imageUrl)) {
+            $errors[] = 'Invalid image URL. Provide a valid http(s) URL or upload a file.';
+        }
 
-        $update->execute([
-            $categoryId,
-            $name,
-            $slug,
-            $sku,
-            $shortDesc,
-            $desc,
-            $price,
-            $salePrice ?: null,
-            $stock,
-            $featured,
-            $imageUrl,
-            $status,
-            $productId
-        ]);
+        if (!empty($_FILES['image_file']['name'])) {
+            $uploadResult = upload_image($_FILES['image_file'], 'products');
+            if ($uploadResult['success']) {
+                $imageUrl = $uploadResult['filename'];
+            } else {
+                $errors[] = $uploadResult['error'];
+            }
+        }
 
-        set_flash('success', "Product \"{$name}\" was successfully updated!");
-        header('Location: ' . BASE_URL . '/admin/products.php');
-        exit;
+        if (empty($errors) && $sku !== null) {
+            $skuCheck = $pdo->prepare("SELECT id FROM products WHERE sku = ? AND id != ? LIMIT 1");
+            $skuCheck->execute([$sku, $productId]);
+            if ($skuCheck->fetch()) {
+                $errors[] = "SKU \"{$sku}\" is already in use by another product.";
+            }
+        }
+
+        if (empty($errors)) {
+            $slugCheck = $pdo->prepare("SELECT id FROM products WHERE slug = ? AND id != ?");
+            $slugCheck->execute([$slug, $productId]);
+            if ($slugCheck->fetch()) {
+                $slug .= '-' . time();
+            }
+
+            $update = $pdo->prepare("
+                UPDATE products SET
+                    category_id = ?, name = ?, slug = ?, sku = ?, short_description = ?, description = ?,
+                    price = ?, sale_price = ?, stock_quantity = ?, featured = ?, image = ?, status = ?
+                WHERE id = ?
+            ");
+            $update->execute([
+                $categoryId,
+                $name,
+                $slug,
+                $sku,
+                $shortDesc,
+                $desc,
+                $price,
+                $salePrice,
+                $stock,
+                $featured,
+                $imageUrl,
+                $status,
+                $productId
+            ]);
+
+            set_flash('success', "Product \"{$name}\" was successfully updated!");
+            header('Location: ' . BASE_URL . '/admin/products.php');
+            exit;
+        }
     }
 }
+
+$selectedCatId = $_SERVER['REQUEST_METHOD'] === 'POST' ? (int)($_POST['category_id'] ?? $product['category_id']) : (int)$product['category_id'];
+$isFeatured    = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['featured']) : (bool)$product['featured'];
+$currentStatus = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['status'] ?? $product['status']) : $product['status'];
+
+$adminTitle = 'Edit Product';
+$activePage = 'product-edit';
+require_once __DIR__ . '/includes/header.php';
+
+$categories = $pdo->query("SELECT id, name FROM categories ORDER BY name ASC")->fetchAll();
 ?>
 
 <div class="max-w-4xl mx-auto space-y-6">
-    
+
     <div class="flex items-center justify-between">
         <div>
             <a href="<?= BASE_URL ?>/admin/products.php" class="text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1.5 mb-2">
@@ -113,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </a>
             <h2 class="text-2xl font-black text-white tracking-tight">Edit Product: <?= e($product['name']) ?></h2>
         </div>
-        <a href="<?= BASE_URL ?>/product.php?id=<?= $product['id'] ?>" target="_blank" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-2">
+        <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$product['id'] ?>" target="_blank" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-2">
             <i class="fa-solid fa-external-link"></i>
             <span>View Live</span>
         </a>
@@ -127,10 +148,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     <?php endif; ?>
 
-    <form action="<?= BASE_URL ?>/admin/product-edit.php?id=<?= $productId ?>" method="POST" enctype="multipart/form-data" class="space-y-8">
+    <form action="<?= BASE_URL ?>/admin/product-edit.php?id=<?= (int)$productId ?>" method="POST" enctype="multipart/form-data" class="space-y-8">
         <?= csrf_field() ?>
 
-        <!-- Basic Information Card -->
         <div class="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
             <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">General Information</h3>
 
@@ -144,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Category *</label>
                     <select name="category_id" required class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
                         <?php foreach ($categories as $cat): ?>
-                            <option value="<?= $cat['id'] ?>" <?= ($product['category_id'] == $cat['id']) ? 'selected' : '' ?>><?= e($cat['name']) ?></option>
+                            <option value="<?= (int)$cat['id'] ?>" <?= $selectedCatId === (int)$cat['id'] ? 'selected' : '' ?>><?= e($cat['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -165,25 +185,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Detailed Description & Specifications</label>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Detailed Description &amp; Specifications</label>
                     <textarea name="description" rows="5" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none"><?= e($_POST['description'] ?? $product['description']) ?></textarea>
                 </div>
             </div>
         </div>
 
-        <!-- Pricing & Inventory Card -->
         <div class="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
-            <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">Pricing & Inventory</h3>
+            <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">Pricing &amp; Inventory</h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Regular Price ($) *</label>
-                    <input type="number" step="0.01" name="price" value="<?= e($_POST['price'] ?? $product['price']) ?>" required class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Regular Price (<?= e(CURRENCY_SYMBOL) ?>) *</label>
+                    <input type="number" step="0.01" min="0" name="price" value="<?= e($_POST['price'] ?? $product['price']) ?>" required class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Sale Price ($)</label>
-                    <input type="number" step="0.01" name="sale_price" value="<?= e($_POST['sale_price'] ?? $product['sale_price']) ?>" placeholder="Leave blank if none" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Sale Price (<?= e(CURRENCY_SYMBOL) ?>)</label>
+                    <input type="number" step="0.01" min="0.01" name="sale_price" value="<?= e($_POST['sale_price'] ?? $product['sale_price']) ?>" placeholder="Leave blank if none" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-sm focus:border-brand-500 outline-none">
                 </div>
 
                 <div>
@@ -194,26 +213,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center gap-8">
                 <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                    <input type="checkbox" name="featured" value="1" <?= $product['featured'] ? 'checked' : '' ?> class="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-brand-500">
-                    <span>Mark as <strong>Featured Deal</strong></span>
+                    <input type="checkbox" name="featured" value="1" <?= $isFeatured ? 'checked' : '' ?> class="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-brand-500">
+                    <span>Mark as <strong>Featured Product</strong></span>
                 </label>
 
                 <div class="flex items-center gap-3">
                     <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Status:</label>
                     <select name="status" class="px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900 text-white text-xs">
-                        <option value="active" <?= $product['status'] === 'active' ? 'selected' : '' ?>>Active / Published</option>
-                        <option value="inactive" <?= $product['status'] === 'inactive' ? 'selected' : '' ?>>Draft / Hidden</option>
+                        <option value="active" <?= $currentStatus === 'active' ? 'selected' : '' ?>>Active / Published</option>
+                        <option value="inactive" <?= $currentStatus === 'inactive' ? 'selected' : '' ?>>Draft / Hidden</option>
                     </select>
                 </div>
             </div>
         </div>
 
-        <!-- Product Media Card -->
         <div class="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
             <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">Product Image</h3>
 
             <div class="flex items-start gap-6">
-                <!-- Current Image Preview -->
                 <div class="w-28 h-28 rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0">
                     <img src="<?= e(get_image_url($product['image'])) ?>" alt="Current Image" class="w-full h-full object-cover">
                 </div>
@@ -226,13 +243,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <div>
                         <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Or Update Image URL</label>
-                        <input type="text" name="image_url" value="<?= e($product['image']) ?>" class="w-full px-4 py-2 rounded-xl border border-slate-800 bg-slate-900 text-white text-xs focus:border-brand-500 outline-none">
+                        <input type="text" name="image_url" value="<?= e($_POST['image_url'] ?? $product['image']) ?>" class="w-full px-4 py-2 rounded-xl border border-slate-800 bg-slate-900 text-white text-xs focus:border-brand-500 outline-none">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Submission Buttons -->
         <div class="flex items-center justify-end gap-4">
             <a href="<?= BASE_URL ?>/admin/products.php" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase tracking-wider transition-colors">
                 Cancel

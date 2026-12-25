@@ -1,10 +1,9 @@
 <?php
 /**
  * Admin Panel - Order Detail View & Status Updater
+ * POST handling and redirects run BEFORE header output.
  */
-$adminTitle = 'Order Details - NovaStore';
-$activePage = 'order-detail';
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/auth_check.php';
 
 $pdo = db();
 $orderId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -14,32 +13,64 @@ if (!$orderId) {
     exit;
 }
 
-// Handle Status Updates
+$allowedOrderStatuses   = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+$allowedPaymentStatuses = ['pending', 'paid', 'failed'];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (verify_csrf_token()) {
-        $orderStatus = trim($_POST['order_status'] ?? '');
+    if (!verify_csrf_token()) {
+        set_flash('error', 'Invalid security token.');
+    } else {
+        $orderStatus   = trim($_POST['order_status'] ?? '');
         $paymentStatus = trim($_POST['payment_status'] ?? '');
-        $notes = trim($_POST['order_notes'] ?? '');
+        $notes         = trim($_POST['order_notes'] ?? '');
 
-        $upd = $pdo->prepare("
-            UPDATE orders 
-            SET order_status = ?, payment_status = ?, order_notes = ? 
-            WHERE id = ?
-        ");
-        $upd->execute([$orderStatus, $paymentStatus, $notes, $orderId]);
+        if (!in_array($orderStatus, $allowedOrderStatuses, true) || !in_array($paymentStatus, $allowedPaymentStatuses, true)) {
+            set_flash('error', 'Invalid order or payment status selected.');
+        } else {
+            try {
+                $pdo->beginTransaction();
+                $curStmt = $pdo->prepare("SELECT order_status FROM orders WHERE id = ? FOR UPDATE");
+                $curStmt->execute([$orderId]);
+                $oldStatus = $curStmt->fetchColumn();
 
-        set_flash('success', 'Order status & payment records updated.');
-        header('Location: ' . BASE_URL . '/admin/order-detail.php?id=' . $orderId);
-        exit;
+                if ($oldStatus === false) {
+                    throw new RuntimeException('Order not found.');
+                }
+
+                if ($oldStatus !== 'cancelled' && $orderStatus === 'cancelled') {
+                    restore_order_stock($pdo, $orderId);
+                } elseif ($oldStatus === 'cancelled' && $orderStatus !== 'cancelled') {
+                    deduct_order_stock($pdo, $orderId);
+                }
+
+                $pdo->prepare("
+                    UPDATE orders
+                    SET order_status = ?, payment_status = ?, order_notes = ?
+                    WHERE id = ?
+                ")->execute([$orderStatus, $paymentStatus, $notes, $orderId]);
+                $pdo->commit();
+
+                set_flash('success', 'Order status & payment records updated.');
+            } catch (RuntimeException $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                set_flash('error', $e->getMessage());
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                error_log('Order detail update error: ' . $e->getMessage());
+                set_flash('error', 'Could not update order.');
+            }
+        }
     }
+
+    header('Location: ' . BASE_URL . '/admin/order-detail.php?id=' . $orderId);
+    exit;
 }
 
-// Fetch Order
 $stmt = $pdo->prepare("
-    SELECT o.*, u.name as customer_account_name, u.email as customer_account_email 
-    FROM orders o 
-    LEFT JOIN users u ON o.user_id = u.id 
-    WHERE o.id = ? 
+    SELECT o.*, u.name as customer_account_name, u.email as customer_account_email
+    FROM orders o
+    LEFT JOIN users u ON o.user_id = u.id
+    WHERE o.id = ?
     LIMIT 1
 ");
 $stmt->execute([$orderId]);
@@ -51,15 +82,17 @@ if (!$order) {
     exit;
 }
 
-// Fetch Order Items
 $itemStmt = $pdo->prepare("SELECT * FROM order_items WHERE order_id = ?");
 $itemStmt->execute([$orderId]);
 $orderItems = $itemStmt->fetchAll();
+
+$adminTitle = 'Order Details';
+$activePage = 'order-detail';
+require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="space-y-8">
-    
-    <!-- Top Bar -->
+
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <a href="<?= BASE_URL ?>/admin/orders.php" class="text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1.5 mb-2">
@@ -74,7 +107,7 @@ $orderItems = $itemStmt->fetchAll();
         </div>
 
         <div class="flex items-center gap-3">
-            <a href="<?= BASE_URL ?>/admin/order-invoice.php?id=<?= $order['id'] ?>" target="_blank" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors">
+            <a href="<?= BASE_URL ?>/admin/order-invoice.php?id=<?= (int)$order['id'] ?>" target="_blank" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors">
                 <i class="fa-solid fa-print"></i>
                 <span>Print Invoice</span>
             </a>
@@ -82,11 +115,9 @@ $orderItems = $itemStmt->fetchAll();
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        <!-- Left: Order Items & Delivery Info (8 cols) -->
+
         <div class="lg:col-span-8 space-y-6">
-            
-            <!-- Items Table Card -->
+
             <div class="bg-slate-950 rounded-3xl border border-slate-800 shadow-sm overflow-hidden">
                 <div class="p-6 border-b border-slate-800">
                     <h3 class="font-bold text-white text-base">Ordered Line Items (<?= count($orderItems) ?>)</h3>
@@ -113,13 +144,13 @@ $orderItems = $itemStmt->fetchAll();
                                             <div>
                                                 <h4 class="font-bold text-white"><?= e($item['product_name']) ?></h4>
                                                 <?php if ($item['product_id']): ?>
-                                                    <a href="<?= BASE_URL ?>/admin/product-edit.php?id=<?= $item['product_id'] ?>" class="text-[11px] text-brand-400 hover:underline">View in Catalog</a>
+                                                    <a href="<?= BASE_URL ?>/admin/product-edit.php?id=<?= (int)$item['product_id'] ?>" class="text-[11px] text-brand-400 hover:underline">View in Catalog</a>
                                                 <?php endif; ?>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 text-slate-300"><?= format_price($item['price']) ?></td>
-                                    <td class="px-6 py-4 font-bold text-white"><?= $item['quantity'] ?></td>
+                                    <td class="px-6 py-4 font-bold text-white"><?= (int)$item['quantity'] ?></td>
                                     <td class="px-6 py-4 text-right font-black text-white"><?= format_price($item['total_price']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -127,19 +158,24 @@ $orderItems = $itemStmt->fetchAll();
                     </table>
                 </div>
 
-                <!-- Totals Breakdown -->
                 <div class="p-6 bg-slate-900/40 border-t border-slate-800 flex justify-end">
                     <div class="w-72 space-y-2 text-sm">
                         <div class="flex justify-between text-slate-400">
                             <span>Subtotal</span>
                             <span class="font-bold text-white"><?= format_price($order['subtotal']) ?></span>
                         </div>
+                        <?php if ((float)$order['discount_amount'] > 0): ?>
+                            <div class="flex justify-between text-emerald-400">
+                                <span>Discount<?= !empty($order['coupon_code']) ? ' (' . e($order['coupon_code']) . ')' : '' ?></span>
+                                <span class="font-bold">-<?= format_price($order['discount_amount']) ?></span>
+                            </div>
+                        <?php endif; ?>
                         <div class="flex justify-between text-slate-400">
                             <span>Shipping</span>
-                            <span class="font-bold text-white"><?= $order['shipping_fee'] == 0 ? 'FREE' : format_price($order['shipping_fee']) ?></span>
+                            <span class="font-bold text-white"><?= (float)$order['shipping_fee'] == 0 ? 'FREE' : format_price($order['shipping_fee']) ?></span>
                         </div>
                         <div class="flex justify-between text-slate-400">
-                            <span>Estimated Tax</span>
+                            <span>Tax</span>
                             <span class="font-bold text-white"><?= format_price($order['tax_amount']) ?></span>
                         </div>
                         <div class="pt-3 border-t border-slate-800 flex justify-between items-baseline">
@@ -150,7 +186,6 @@ $orderItems = $itemStmt->fetchAll();
                 </div>
             </div>
 
-            <!-- Customer & Delivery Address Card -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-3">
                     <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Customer Contact</h4>
@@ -166,20 +201,19 @@ $orderItems = $itemStmt->fetchAll();
                     <div class="space-y-1 text-sm text-slate-300">
                         <p><?= e($order['shipping_address']) ?></p>
                         <p><?= e($order['shipping_city']) ?>, <?= e($order['shipping_state']) ?> <?= e($order['shipping_zip']) ?></p>
-                        <p class="text-slate-500 text-xs font-semibold">United States</p>
+                        <p class="text-slate-500 text-xs font-semibold"><?= e($order['shipping_country'] ?? 'United States') ?></p>
                     </div>
                 </div>
             </div>
 
         </div>
 
-        <!-- Right: Status Management Sidebar (4 cols) -->
         <div class="lg:col-span-4 space-y-6">
-            
-            <div class="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-sm space-y-6">
-                <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">Manage Status & Notes</h3>
 
-                <form action="<?= BASE_URL ?>/admin/order-detail.php?id=<?= $orderId ?>" method="POST" class="space-y-4">
+            <div class="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-sm space-y-6">
+                <h3 class="font-bold text-white text-base border-b border-slate-800 pb-4">Manage Status &amp; Notes</h3>
+
+                <form action="<?= BASE_URL ?>/admin/order-detail.php?id=<?= (int)$orderId ?>" method="POST" class="space-y-4">
                     <?= csrf_field() ?>
 
                     <div>

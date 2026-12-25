@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin Panel - Delete Product Handler
+ * Admin Panel - Delete Product Handler (CSRF + safe upload cleanup)
  */
 require_once __DIR__ . '/includes/auth_check.php';
 
@@ -15,22 +15,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($id) {
         $pdo = db();
 
-        // Fetch image to safely remove file if local
-        $stmt = $pdo->prepare("SELECT image, name FROM products WHERE id = ?");
+        $stmt = $pdo->prepare("SELECT image, gallery_images, name FROM products WHERE id = ?");
         $stmt->execute([$id]);
         $product = $stmt->fetch();
 
         if ($product) {
-            if (!empty($product['image']) && !filter_var($product['image'], FILTER_VALIDATE_URL)) {
-                $filePath = UPLOAD_DIR . ltrim($product['image'], '/');
-                if (file_exists($filePath)) {
-                    @unlink($filePath);
+            delete_uploaded_image($product['image'] ?? null);
+            if (!empty($product['gallery_images'])) {
+                $gallery = json_decode($product['gallery_images'], true);
+                if (is_array($gallery)) {
+                    foreach ($gallery as $img) {
+                        delete_uploaded_image(is_string($img) ? $img : null);
+                    }
                 }
             }
 
-            $del = $pdo->prepare("DELETE FROM products WHERE id = ?");
-            $del->execute([$id]);
-
+            $pdo->prepare("DELETE FROM products WHERE id = ?")->execute([$id]);
             set_flash('success', "Product \"{$product['name']}\" was deleted successfully.");
         }
     }

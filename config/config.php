@@ -3,36 +3,85 @@
  * Application Configuration & Initialization
  */
 
-// Start session if not active
+// Load optional .env file if present (KEY=VALUE)
+$envFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+if (is_file($envFile) && is_readable($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$k, $v] = explode('=', $line, 2);
+        $k = trim($k);
+        $v = trim($v, " \t\n\r\0\x0B\"'");
+        if ($k !== '' && getenv($k) === false) {
+            putenv("$k=$v");
+            $_ENV[$k] = $v;
+        }
+    }
+}
+
+$isHttps = (
+    (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+    (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443) ||
+    (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+);
+
+// Start hardened session if not active
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'domain'   => '',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
-// Environment Constants
-define('APP_NAME', 'NovaStore');
-define('APP_TAGLINE', 'Premium Multi-Category Store');
-define('CURRENCY_SYMBOL', '$');
-define('TAX_RATE', 0.08); // 8% sales tax
-define('FREE_SHIPPING_THRESHOLD', 100.00);
-define('FLAT_SHIPPING_FEE', 9.99);
+// Application & Store Constants (override via .env)
+define('APP_NAME', getenv('APP_NAME') ?: 'NovaStore');
+define('APP_TAGLINE', getenv('APP_TAGLINE') ?: 'Premium Multi-Category Store');
+define('APP_SUPPORT_PHONE', getenv('APP_SUPPORT_PHONE') ?: '+1 (800) 555-0199');
+define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'support@yourstore.com');
+define('APP_ADDRESS', getenv('APP_ADDRESS') ?: '100 Market Street, Suite 400, San Francisco, CA 94105');
+define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'USD');
+define('CURRENCY_SYMBOL', getenv('CURRENCY_SYMBOL') ?: '$');
+define('TAX_RATE', getenv('TAX_RATE') !== false ? (float)getenv('TAX_RATE') : 0.08);
+define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 100.00);
+define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 9.99);
+
+// Set APP_DEMO_MODE=true in .env only for public preview demos (enables 1-click demo login & simulated card checkout)
+define('DEMO_MODE', filter_var(getenv('APP_DEMO_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN));
 
 // Directory Paths
 define('BASE_PATH', dirname(__DIR__));
 define('UPLOAD_DIR', BASE_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR);
 
-// Dynamically compute base URL for both XAMPP subfolder and PHP built-in server
-$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? "https://" : "http://";
-$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-$scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+// Dynamically compute BASE_URL for ANY subfolder name or virtual host root
+if (getenv('APP_URL')) {
+    define('BASE_URL', rtrim(getenv('APP_URL'), '/'));
+} else {
+    $protocol = $isHttps ? 'https://' : 'http://';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $docRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: '';
+    $appRoot = realpath(BASE_PATH) ?: BASE_PATH;
 
-// If running inside a subfolder (like /ecommerce_store or /ecommerce_store/admin), compute root URL
-$parts = explode('/', trim($scriptDir, '/'));
-$rootSubfolder = '';
-if (!empty($parts[0]) && $parts[0] === 'ecommerce_store') {
-    $rootSubfolder = '/ecommerce_store';
+    $rootSubfolder = '';
+    if ($docRoot !== '') {
+        $normDoc = rtrim(str_replace('\\', '/', $docRoot), '/');
+        $normApp = rtrim(str_replace('\\', '/', $appRoot), '/');
+        if (stripos($normApp, $normDoc) === 0) {
+            $rel = substr($normApp, strlen($normDoc));
+            $rootSubfolder = $rel !== '' ? '/' . trim($rel, '/') : '';
+        }
+    }
+
+    define('BASE_URL', $protocol . $host . $rootSubfolder);
 }
-
-define('BASE_URL', $protocol . $host . $rootSubfolder);
 
 // Include Database
 require_once __DIR__ . '/db.php';

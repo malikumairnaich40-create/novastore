@@ -1,23 +1,32 @@
-# Modern Multi-Category E-Commerce Platform .htaccess
+# NovaStore E-Commerce Platform .htaccess
+
+Options -Indexes
+AddDefaultCharset UTF-8
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /ecommerce_store/
 
-    # Disable directory listings
-    Options -Indexes
+    # Block direct access to hidden files and folders (.git, .env, etc.)
+    RewriteRule (^|/)\. - [F,L]
 
-    # Set default character set
-    AddDefaultCharset UTF-8
-
-    # Prevent direct access to sensitive config files
-    <FilesMatch "^(config\.php|db\.php|\.env|database\.sql)$">
-        # Allow inclusion in PHP scripts, but block direct browser download
-    </FilesMatch>
+    # Block direct access to config and includes directories
+    RewriteRule ^(config|includes)/ - [F,L]
 </IfModule>
+
+# Block direct downloads of sensitive files
+<FilesMatch "^(config\.php|db\.php|\.env|\.env\..*|database\.sql|README\.md|\.gitignore|composer\.(json|lock))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 # Security Headers
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"
-    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

@@ -2,66 +2,95 @@
 /**
  * Customer Account Dashboard & Order History
  */
-$pageTitle = 'My Account - NovaStore';
 require_once __DIR__ . '/config/config.php';
+$pageTitle = 'My Account - ' . APP_NAME;
 
 require_login();
 $currentUser = current_user();
 $pdo = db();
 $tab = $_GET['tab'] ?? 'orders';
 $errors = [];
-$successMsg = '';
 
-// Handle Profile Update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if (!verify_csrf_token()) {
         $errors[] = 'Invalid security token.';
     } else {
         if ($_POST['action'] === 'update_profile') {
-            $name = trim($_POST['name'] ?? '');
-            $phone = trim($_POST['phone'] ?? '');
+            $name    = trim($_POST['name'] ?? '');
+            $phone   = trim($_POST['phone'] ?? '');
             $address = trim($_POST['address'] ?? '');
-            $city = trim($_POST['city'] ?? '');
-            $state = trim($_POST['state'] ?? '');
+            $city    = trim($_POST['city'] ?? '');
+            $state   = trim($_POST['state'] ?? '');
             $zipCode = trim($_POST['zip_code'] ?? '');
+            $country = trim($_POST['country'] ?? 'United States');
 
-            if (empty($name)) {
+            if ($name === '') {
                 $errors[] = 'Name cannot be empty.';
             } else {
                 $stmt = $pdo->prepare("
-                    UPDATE users 
-                    SET name = ?, phone = ?, address = ?, city = ?, state = ?, zip_code = ? 
+                    UPDATE users
+                    SET name = ?, phone = ?, address = ?, city = ?, state = ?, zip_code = ?, country = ?
                     WHERE id = ?
                 ");
-                $stmt->execute([$name, $phone, $address, $city, $state, $zipCode, $currentUser['id']]);
+                $stmt->execute([$name, $phone, $address, $city, $state, $zipCode, $country, $currentUser['id']]);
                 $_SESSION['user_name'] = $name;
-                $currentUser = current_user(); // Refresh
                 set_flash('success', 'Profile details updated successfully.');
                 header('Location: ' . BASE_URL . '/account.php?tab=profile');
                 exit;
             }
         } elseif ($_POST['action'] === 'change_password') {
             $currentPass = $_POST['current_password'] ?? '';
-            $newPass = $_POST['new_password'] ?? '';
+            $newPass     = $_POST['new_password'] ?? '';
             $confirmPass = $_POST['confirm_password'] ?? '';
 
-            // Fetch current password hash
             $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
             $stmt->execute([$currentUser['id']]);
             $dbHash = $stmt->fetchColumn();
 
             if (!password_verify($currentPass, $dbHash)) {
                 $errors[] = 'Incorrect current password.';
-            } elseif (strlen($newPass) < 6) {
-                $errors[] = 'New password must be at least 6 characters long.';
+            } elseif (strlen($newPass) < 8) {
+                $errors[] = 'New password must be at least 8 characters long.';
             } elseif ($newPass !== $confirmPass) {
                 $errors[] = 'New passwords do not match.';
             } else {
                 $newHash = password_hash($newPass, PASSWORD_BCRYPT);
-                $update = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
-                $update->execute([$newHash, $currentUser['id']]);
+                $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")->execute([$newHash, $currentUser['id']]);
+                session_regenerate_id(true);
                 set_flash('success', 'Your password has been changed successfully.');
                 header('Location: ' . BASE_URL . '/account.php?tab=password');
+                exit;
+            }
+        } elseif ($_POST['action'] === 'cancel_order') {
+            $orderId = filter_input(INPUT_POST, 'order_id', FILTER_VALIDATE_INT);
+            if ($orderId) {
+                try {
+                    $pdo->beginTransaction();
+                    $oStmt = $pdo->prepare("SELECT id, order_status FROM orders WHERE id = ? AND user_id = ? FOR UPDATE");
+                    $oStmt->execute([$orderId, $currentUser['id']]);
+                    $ordRow = $oStmt->fetch();
+
+                    if (!$ordRow) {
+                        throw new RuntimeException('Order not found.');
+                    }
+                    if ($ordRow['order_status'] !== 'pending') {
+                        throw new RuntimeException('Only pending orders can be cancelled.');
+                    }
+
+                    $pdo->prepare("UPDATE orders SET order_status = 'cancelled' WHERE id = ?")->execute([$orderId]);
+                    restore_order_stock($pdo, $orderId);
+                    $pdo->commit();
+
+                    set_flash('success', 'Your order has been cancelled and stock was restored.');
+                } catch (RuntimeException $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    set_flash('error', $e->getMessage());
+                } catch (Exception $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    error_log('Customer cancel order error: ' . $e->getMessage());
+                    set_flash('error', 'Unable to cancel order right now.');
+                }
+                header('Location: ' . BASE_URL . '/account.php?tab=orders');
                 exit;
             }
         }
@@ -70,11 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
 // Fetch Customer's Orders
 $orderStmt = $pdo->prepare("
-    SELECT o.*, COUNT(oi.id) as item_count 
-    FROM orders o 
-    LEFT JOIN order_items oi ON o.id = oi.order_id 
-    WHERE o.user_id = ? 
-    GROUP BY o.id 
+    SELECT o.*, COUNT(oi.id) as item_count
+    FROM orders o
+    LEFT JOIN order_items oi ON o.id = oi.order_id
+    WHERE o.user_id = ?
+    GROUP BY o.id
     ORDER BY o.created_at DESC
 ");
 $orderStmt->execute([$currentUser['id']]);
@@ -100,8 +129,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        <!-- Sidebar Navigation (3 cols) -->
+
         <aside class="lg:col-span-3 space-y-2">
             <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm space-y-1">
                 <a href="<?= BASE_URL ?>/account.php?tab=orders" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all <?= $tab === 'orders' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-700 hover:bg-slate-50' ?>">
@@ -116,7 +144,7 @@ require_once __DIR__ . '/includes/header.php';
                 </a>
 
                 <a href="<?= BASE_URL ?>/account.php?tab=password" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all <?= $tab === 'password' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-700 hover:bg-slate-50' ?>">
-                    <i class="fa-solid fa-shield-keyhole text-base"></i>
+                    <i class="fa-solid fa-shield-halved text-base"></i>
                     <span>Security & Password</span>
                 </a>
 
@@ -129,9 +157,8 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </aside>
 
-        <!-- Main Content Area (9 cols) -->
         <main class="lg:col-span-9 space-y-6">
-            
+
             <?php if (!empty($errors)): ?>
                 <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm space-y-1">
                     <?php foreach ($errors as $err): ?>
@@ -140,7 +167,6 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <!-- Tab 1: Orders -->
             <?php if ($tab === 'orders'): ?>
                 <div class="space-y-6">
                     <h2 class="text-xl font-black text-slate-900 tracking-tight">Order History (<?= count($userOrders) ?>)</h2>
@@ -158,15 +184,13 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     <?php else: ?>
                         <div class="space-y-4">
-                            <?php foreach ($userOrders as $ord): 
-                                // Fetch items for this order
+                            <?php foreach ($userOrders as $ord):
                                 $itemsStmt = $pdo->prepare("SELECT * FROM order_items WHERE order_id = ?");
                                 $itemsStmt->execute([$ord['id']]);
                                 $orderItems = $itemsStmt->fetchAll();
                             ?>
                                 <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
-                                    
-                                    <!-- Order Header -->
+
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-4">
                                         <div>
                                             <div class="flex items-center gap-3">
@@ -176,25 +200,34 @@ require_once __DIR__ . '/includes/header.php';
                                             <p class="text-xs text-slate-400 mt-1">Placed on <?= date('M d, Y \a\t g:i A', strtotime($ord['created_at'])) ?></p>
                                         </div>
 
-                                        <div class="flex items-center gap-4">
-                                            <div class="text-right">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <div class="text-right mr-2">
                                                 <p class="text-xs text-slate-400">Total Amount</p>
                                                 <p class="text-lg font-black text-slate-900"><?= format_price($ord['total_amount']) ?></p>
                                             </div>
                                             <a href="<?= BASE_URL ?>/order-success.php?order=<?= urlencode($ord['order_number']) ?>" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shrink-0">
                                                 View Receipt
                                             </a>
+                                            <?php if ($ord['order_status'] === 'pending'): ?>
+                                                <form action="<?= BASE_URL ?>/account.php?tab=orders" method="POST" onsubmit="return confirm('Cancel this order?');" class="inline">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="action" value="cancel_order">
+                                                    <input type="hidden" name="order_id" value="<?= (int)$ord['id'] ?>">
+                                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors">
+                                                        Cancel
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
 
-                                    <!-- Tracking Timeline Progress Bar -->
                                     <?php
                                     $statuses = ['pending', 'processing', 'shipped', 'delivered'];
-                                    $currentStatusIndex = array_search(strtolower($ord['order_status']), $statuses);
+                                    $currentStatusIndex = array_search(strtolower($ord['order_status']), $statuses, true);
                                     if ($currentStatusIndex === false) $currentStatusIndex = 0;
                                     $isCancelled = strtolower($ord['order_status']) === 'cancelled';
                                     ?>
-                                    
+
                                     <?php if (!$isCancelled): ?>
                                         <div class="pt-2">
                                             <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Delivery Status</p>
@@ -231,7 +264,6 @@ require_once __DIR__ . '/includes/header.php';
                                         </div>
                                     <?php endif; ?>
 
-                                    <!-- Items Mini List -->
                                     <div class="pt-4 border-t border-slate-100 divide-y divide-slate-100">
                                         <?php foreach ($orderItems as $item): ?>
                                             <div class="py-2.5 flex items-center justify-between text-sm">
@@ -241,7 +273,7 @@ require_once __DIR__ . '/includes/header.php';
                                                     <?php endif; ?>
                                                     <div>
                                                         <span class="font-bold text-slate-800"><?= e($item['product_name']) ?></span>
-                                                        <span class="text-xs text-slate-400 block sm:inline sm:ml-2">Qty: <?= $item['quantity'] ?></span>
+                                                        <span class="text-xs text-slate-400 block sm:inline sm:ml-2">Qty: <?= (int)$item['quantity'] ?></span>
                                                     </div>
                                                 </div>
                                                 <span class="font-bold text-slate-900"><?= format_price($item['total_price']) ?></span>
@@ -255,7 +287,6 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                 </div>
 
-            <!-- Tab 2: Profile & Shipping Settings -->
             <?php elseif ($tab === 'profile'): ?>
                 <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
                     <h2 class="text-xl font-black text-slate-900 tracking-tight border-b border-slate-100 pb-4">Personal & Shipping Details</h2>
@@ -282,7 +313,7 @@ require_once __DIR__ . '/includes/header.php';
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">City</label>
-                                <input type="text" name="city" value="<?= e($currentUser['city'] ?? '') ?>" placeholder="Springfield" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                                <input type="text" name="city" value="<?= e($currentUser['city'] ?? '') ?>" placeholder="Los Angeles" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                             </div>
 
                             <div class="sm:col-span-2">
@@ -292,12 +323,17 @@ require_once __DIR__ . '/includes/header.php';
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">State / Region</label>
-                                <input type="text" name="state" value="<?= e($currentUser['state'] ?? '') ?>" placeholder="Oregon" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                                <input type="text" name="state" value="<?= e($currentUser['state'] ?? '') ?>" placeholder="California" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                             </div>
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Zip Code</label>
-                                <input type="text" name="zip_code" value="<?= e($currentUser['zip_code'] ?? '') ?>" placeholder="97477" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                                <input type="text" name="zip_code" value="<?= e($currentUser['zip_code'] ?? '') ?>" placeholder="90028" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Country</label>
+                                <input type="text" name="country" value="<?= e($currentUser['country'] ?? 'United States') ?>" placeholder="United States" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                             </div>
                         </div>
 
@@ -309,7 +345,6 @@ require_once __DIR__ . '/includes/header.php';
                     </form>
                 </div>
 
-            <!-- Tab 3: Security & Password -->
             <?php elseif ($tab === 'password'): ?>
                 <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6 max-w-lg">
                     <h2 class="text-xl font-black text-slate-900 tracking-tight border-b border-slate-100 pb-4">Change Password</h2>
@@ -324,13 +359,13 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">New Password (min 6 chars)</label>
-                            <input type="password" name="new_password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">New Password (min 8 chars)</label>
+                            <input type="password" name="new_password" required minlength="8" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Confirm New Password</label>
-                            <input type="password" name="confirm_password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
+                            <input type="password" name="confirm_password" required minlength="8" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 text-sm outline-none">
                         </div>
 
                         <div class="pt-4 border-t border-slate-100">

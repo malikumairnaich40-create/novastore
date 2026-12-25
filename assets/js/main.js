@@ -9,10 +9,35 @@ document.addEventListener('DOMContentLoaded', () => {
     initImageGallery();
     initMobileMenu();
     initDropdowns();
+    initFlashCountdown();
+    initNewsletterForm();
 });
 
 /**
- * Toast Notification System
+ * Retrieve CSRF Token from meta tag
+ */
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+}
+
+/**
+ * Helper for CSRF-protected POST requests
+ */
+function apiPost(path, formData) {
+    const token = getCsrfToken();
+    if (token && !formData.has('csrf_token')) {
+        formData.append('csrf_token', token);
+    }
+    return fetch((window.APP_URL || '') + path, {
+        method: 'POST',
+        headers: token ? { 'X-CSRF-Token': token } : {},
+        body: formData
+    });
+}
+
+/**
+ * Toast Notification System (XSS-safe: uses textContent)
  */
 function showToast(message, type = 'success') {
     let container = document.getElementById('toast-container');
@@ -26,20 +51,30 @@ function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     const isSuccess = type === 'success';
     const isError = type === 'error';
-    const isWarning = type === 'warning';
+    const isInfo = type === 'info';
 
-    const bgClass = isSuccess ? 'bg-slate-900 text-white' : (isError ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white');
-    const iconClass = isSuccess ? 'fa-circle-check text-emerald-400' : (isError ? 'fa-circle-xmark text-rose-200' : 'fa-triangle-exclamation text-amber-200');
+    const bgClass = isSuccess ? 'bg-slate-900 text-white' : (isError ? 'bg-rose-600 text-white' : (isInfo ? 'bg-brand-600 text-white' : 'bg-amber-600 text-white'));
+    const iconClass = isSuccess ? 'fa-circle-check text-emerald-400' : (isError ? 'fa-circle-xmark text-rose-200' : (isInfo ? 'fa-circle-info text-brand-100' : 'fa-triangle-exclamation text-amber-200'));
 
     toast.className = `toast-animate pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl shadow-2xl ${bgClass} text-sm font-medium border border-white/10`;
-    toast.innerHTML = `
-        <i class="fa-solid ${iconClass} text-lg shrink-0"></i>
-        <div class="flex-1">${message}</div>
-        <button type="button" class="text-white/60 hover:text-white shrink-0 ml-2" onclick="this.parentElement.remove()">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    `;
 
+    const icon = document.createElement('i');
+    icon.className = `fa-solid ${iconClass} text-lg shrink-0`;
+
+    const text = document.createElement('div');
+    text.className = 'flex-1';
+    text.textContent = String(message ?? '');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'text-white/60 hover:text-white shrink-0 ml-2';
+    closeBtn.setAttribute('aria-label', 'Dismiss notification');
+    closeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    closeBtn.addEventListener('click', () => toast.remove());
+
+    toast.appendChild(icon);
+    toast.appendChild(text);
+    toast.appendChild(closeBtn);
     container.appendChild(toast);
 
     setTimeout(() => {
@@ -77,8 +112,9 @@ function initAddToCartButtons() {
 
         e.preventDefault();
         const productId = btn.dataset.productId;
-        const qtyInput = document.querySelector(`input[data-product-qty="${productId}"]`) || document.getElementById('product-detail-qty');
-        const quantity = qtyInput ? parseInt(qtyInput.value) || 1 : 1;
+        // Only match quantity input belonging to THIS specific product ID
+        const qtyInput = document.querySelector(`input[data-product-qty="${productId}"]`);
+        const quantity = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
 
         const originalHtml = btn.innerHTML;
         btn.disabled = true;
@@ -90,11 +126,7 @@ function initAddToCartButtons() {
             formData.append('product_id', productId);
             formData.append('quantity', quantity);
 
-            const response = await fetch((window.APP_URL || '') + '/api/cart.php', {
-                method: 'POST',
-                body: formData
-            });
-
+            const response = await apiPost('/api/cart.php', formData);
             const data = await response.json();
 
             if (data.success) {
@@ -117,13 +149,11 @@ function initAddToCartButtons() {
  * AJAX Cart Page Live Quantity Updater & Deletion
  */
 function initCartQuantityUpdaters() {
-    // Quantity changes on cart page
     document.addEventListener('change', async (e) => {
         if (!e.target.classList.contains('cart-item-qty-input')) return;
         updateCartItem(e.target);
     });
 
-    // Remove item button
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.btn-remove-cart-item');
         if (!btn) return;
@@ -141,11 +171,7 @@ function initCartQuantityUpdaters() {
             formData.append('action', 'remove');
             formData.append('cart_id', cartId);
 
-            const response = await fetch((window.APP_URL || '') + '/api/cart.php', {
-                method: 'POST',
-                body: formData
-            });
-
+            const response = await apiPost('/api/cart.php', formData);
             const data = await response.json();
 
             if (data.success) {
@@ -155,7 +181,7 @@ function initCartQuantityUpdaters() {
                 refreshCartSummaryDOM(data.summary);
 
                 if (data.cart_count === 0) {
-                    location.reload(); // Reload to show empty cart banner
+                    location.reload();
                 }
             } else {
                 if (row) row.style.opacity = '1';
@@ -171,7 +197,8 @@ function initCartQuantityUpdaters() {
 
 async function updateCartItem(input) {
     const cartId = input.dataset.cartId;
-    const quantity = Math.max(1, parseInt(input.value) || 1);
+    const prevValue = parseInt(input.dataset.prevQty || input.defaultValue || '1', 10);
+    const quantity = Math.max(1, parseInt(input.value, 10) || 1);
     input.value = quantity;
 
     try {
@@ -180,15 +207,11 @@ async function updateCartItem(input) {
         formData.append('cart_id', cartId);
         formData.append('quantity', quantity);
 
-        const response = await fetch((window.APP_URL || '') + '/api/cart.php', {
-            method: 'POST',
-            body: formData
-        });
-
+        const response = await apiPost('/api/cart.php', formData);
         const data = await response.json();
 
         if (data.success) {
-            // Update line item total
+            input.dataset.prevQty = String(quantity);
             const lineSubtotal = document.getElementById(`item-subtotal-${cartId}`);
             if (lineSubtotal && data.item_subtotal) {
                 lineSubtotal.textContent = data.item_subtotal;
@@ -198,32 +221,53 @@ async function updateCartItem(input) {
             refreshCartSummaryDOM(data.summary);
             showToast('Cart updated', 'success');
         } else {
+            input.value = data.previous_quantity ?? prevValue;
             showToast(data.message || 'Error updating cart', 'error');
         }
     } catch (err) {
         console.error(err);
+        input.value = prevValue;
         showToast('Network error', 'error');
     }
 }
 
 function refreshCartSummaryDOM(summary) {
     if (!summary) return;
+    const currency = window.CURRENCY_SYMBOL || '$';
     const subtotalEl = document.getElementById('cart-subtotal-val');
     const shippingEl = document.getElementById('cart-shipping-val');
     const taxEl = document.getElementById('cart-tax-val');
+    const discountRow = document.getElementById('cart-discount-row');
+    const discountVal = document.getElementById('cart-discount-val');
+    const discountCode = document.getElementById('cart-discount-code');
     const grandTotalEl = document.getElementById('cart-grand-total-val');
     const freeShippingBanner = document.getElementById('free-shipping-progress-banner');
 
     if (subtotalEl) subtotalEl.textContent = summary.formatted_subtotal;
-    if (shippingEl) shippingEl.textContent = summary.shipping === 0 ? 'FREE' : summary.formatted_shipping;
+    if (shippingEl) {
+        shippingEl.innerHTML = summary.shipping === 0
+            ? '<span class="text-emerald-600 font-bold">FREE</span>'
+            : summary.formatted_shipping;
+    }
     if (taxEl) taxEl.textContent = summary.formatted_tax;
+    if (discountRow && discountVal) {
+        if (summary.discount && summary.discount > 0) {
+            discountRow.classList.remove('hidden');
+            discountVal.textContent = '-' + summary.formatted_discount;
+            if (discountCode && summary.coupon_code) {
+                discountCode.textContent = summary.coupon_code;
+            }
+        } else {
+            discountRow.classList.add('hidden');
+        }
+    }
     if (grandTotalEl) grandTotalEl.textContent = summary.formatted_grand_total;
 
     if (freeShippingBanner) {
         if (summary.is_free_shipping) {
-            freeShippingBanner.innerHTML = '<span class="text-emerald-600 font-semibold"><i class="fa-solid fa-truck-fast mr-1"></i> You unlocked Free Shipping!</span>';
+            freeShippingBanner.innerHTML = '<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> You unlocked Free Express Shipping!</span>';
         } else {
-            freeShippingBanner.innerHTML = `Add <span class="font-bold text-slate-900">$${summary.free_shipping_needed.toFixed(2)}</span> more to qualify for Free Shipping!`;
+            freeShippingBanner.innerHTML = `Add <span class="font-bold text-slate-900">${currency}${Number(summary.free_shipping_needed).toFixed(2)}</span> more to your cart to qualify for <strong>Free Shipping</strong>!`;
         }
     }
 }
@@ -239,7 +283,7 @@ function initQuantitySelectors() {
         if (btnMinus) {
             const input = btnMinus.parentElement.querySelector('input[type="number"]');
             if (input) {
-                let val = parseInt(input.value) || 1;
+                const val = parseInt(input.value, 10) || 1;
                 if (val > 1) {
                     input.value = val - 1;
                     input.dispatchEvent(new Event('change'));
@@ -250,8 +294,8 @@ function initQuantitySelectors() {
         if (btnPlus) {
             const input = btnPlus.parentElement.querySelector('input[type="number"]');
             if (input) {
-                let max = parseInt(input.getAttribute('max')) || 999;
-                let val = parseInt(input.value) || 1;
+                const max = parseInt(input.getAttribute('max'), 10) || 999;
+                const val = parseInt(input.value, 10) || 1;
                 if (val < max) {
                     input.value = val + 1;
                     input.dispatchEvent(new Event('change'));
@@ -274,16 +318,77 @@ function initImageGallery() {
 
     thumbnails.forEach(thumb => {
         thumb.addEventListener('click', () => {
-            thumbnails.forEach(t => t.classList.remove('border-indigo-600', 'ring-2', 'ring-indigo-600/30'));
-            thumb.classList.add('border-indigo-600', 'ring-2', 'ring-indigo-600/30');
+            thumbnails.forEach(t => {
+                t.classList.remove('border-brand-600', 'ring-2', 'ring-brand-600/30');
+                t.classList.add('border-slate-200');
+            });
+            thumb.classList.remove('border-slate-200');
+            thumb.classList.add('border-brand-600', 'ring-2', 'ring-brand-600/30');
 
             const newSrc = thumb.dataset.src;
             if (newSrc) {
                 mainImg.style.opacity = '0.5';
                 mainImg.src = newSrc;
-                setTimeout(() => mainImg.style.opacity = '1', 150);
+                setTimeout(() => { mainImg.style.opacity = '1'; }, 150);
             }
         });
+    });
+}
+
+/**
+ * Live Flash Sale Countdown (counts down to end of current day)
+ */
+function initFlashCountdown() {
+    const hEl = document.getElementById('flash-hours');
+    const mEl = document.getElementById('flash-mins');
+    const sEl = document.getElementById('flash-secs');
+    if (!hEl || !mEl || !sEl) return;
+
+    function tick() {
+        const now = new Date();
+        const end = new Date(now);
+        end.setHours(23, 59, 59, 999);
+        const diff = Math.max(0, Math.floor((end - now) / 1000));
+        const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        const s = String(diff % 60).padStart(2, '0');
+        hEl.textContent = h;
+        mEl.textContent = m;
+        sEl.textContent = s;
+    }
+    tick();
+    setInterval(tick, 1000);
+}
+
+/**
+ * Newsletter Subscription Handler (real backend endpoint)
+ */
+function initNewsletterForm() {
+    const form = document.getElementById('newsletter-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = form.querySelector('input[name="email"]');
+        const email = input ? input.value.trim() : '';
+        if (!email) return;
+
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+
+        try {
+            const fd = new FormData();
+            fd.append('email', email);
+            const res = await apiPost('/api/newsletter.php', fd);
+            const data = await res.json();
+            showToast(data.message || 'Subscribed!', data.success ? 'success' : 'error');
+            if (data.success) form.reset();
+        } catch (err) {
+            console.error(err);
+            showToast('Network error while subscribing.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
     });
 }
 
@@ -313,11 +418,11 @@ function initMobileMenu() {
  */
 function initDropdowns() {
     const dropdownTriggers = document.querySelectorAll('[data-dropdown-toggle]');
-    
+
     dropdownTriggers.forEach(trigger => {
         const targetId = trigger.getAttribute('data-dropdown-toggle');
         const target = document.getElementById(targetId);
-        
+
         if (!target) return;
 
         trigger.addEventListener('click', (e) => {

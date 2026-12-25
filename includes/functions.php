@@ -39,7 +39,46 @@ function csrf_field(): string {
  */
 function verify_csrf_token(?string $token = null): bool {
     $token = $token ?? $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-    return !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+    return is_string($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+}
+
+/**
+ * Validate redirect URL stays within current app (prevents open redirects)
+ */
+function safe_redirect_url(?string $url, string $fallback): string {
+    if (empty($url)) {
+        return $fallback;
+    }
+    // Disallow scheme-relative URLs and CR/LF injection
+    if (str_contains($url, "\r") || str_contains($url, "\n") || str_starts_with($url, '//')) {
+        return $fallback;
+    }
+    // Allow root-relative paths
+    if (str_starts_with($url, '/')) {
+        return $url;
+    }
+    // Allow absolute URLs matching BASE_URL host
+    $targetHost = parse_url($url, PHP_URL_HOST);
+    $appHost = parse_url(BASE_URL, PHP_URL_HOST);
+    if ($targetHost && $appHost && strcasecmp($targetHost, $appHost) === 0) {
+        return $url;
+    }
+    return $fallback;
+}
+
+/**
+ * Validate image URL (allows only http/https URLs or clean relative upload paths)
+ */
+function is_valid_image_ref(string $value): bool {
+    if ($value === '') {
+        return false;
+    }
+    if (filter_var($value, FILTER_VALIDATE_URL)) {
+        $scheme = strtolower((string)parse_url($value, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true);
+    }
+    // Relative path under assets/uploads/
+    return !str_contains($value, '..') && !str_contains($value, '\\') && preg_match('/^(products|categories)\/[a-zA-Z0-9._-]+$/', $value) === 1;
 }
 
 /**
@@ -79,7 +118,7 @@ function current_user(): ?array {
 function require_login(string $redirectUrl = null): void {
     if (!is_logged_in()) {
         $redirect = $redirectUrl ?? $_SERVER['REQUEST_URI'] ?? (BASE_URL . '/index.php');
-        $_SESSION['redirect_after_login'] = $redirect;
+        $_SESSION['redirect_after_login'] = safe_redirect_url($redirect, BASE_URL . '/account.php');
         set_flash('error', 'Please log in to continue.');
         header('Location: ' . BASE_URL . '/login.php');
         exit;
@@ -109,7 +148,7 @@ function format_price($price): string {
  */
 function slugify(string $text): string {
     $text = preg_replace('~[^\pL\d]+~u', '-', $text);
-    $text = iconv('utf-8', 'us-ascii//TRANSLIT', $text);
+    $text = @iconv('utf-8', 'us-ascii//TRANSLIT', $text) ?: $text;
     $text = preg_replace('~[^-\w]+~', '', $text);
     $text = trim($text, '-');
     $text = preg_replace('~-+~', '-', $text);
@@ -121,7 +160,7 @@ function slugify(string $text): string {
  */
 function set_flash(string $type, string $message): void {
     $_SESSION['flash'] = [
-        'type' => $type, // 'success', 'error', 'info', 'warning'
+        'type' => $type,
         'message' => $message
     ];
 }
@@ -155,7 +194,7 @@ function get_cart_items(): array {
 
     if ($userId) {
         $stmt = $pdo->prepare("
-            SELECT c.id as cart_id, c.quantity, p.id as product_id, p.name, p.slug, p.price, p.sale_price, p.stock_quantity, p.image, p.status, cat.name as category_name
+            SELECT c.id as cart_id, c.quantity, p.id as product_id, p.name, p.slug, p.price, p.sale_price, p.stock_quantity, p.image, p.status, cat.name as category_name, cat.status as category_status
             FROM cart c
             JOIN products p ON c.product_id = p.id
             LEFT JOIN categories cat ON p.category_id = cat.id
@@ -165,7 +204,7 @@ function get_cart_items(): array {
         $stmt->execute([$userId]);
     } else {
         $stmt = $pdo->prepare("
-            SELECT c.id as cart_id, c.quantity, p.id as product_id, p.name, p.slug, p.price, p.sale_price, p.stock_quantity, p.image, p.status, cat.name as category_name
+            SELECT c.id as cart_id, c.quantity, p.id as product_id, p.name, p.slug, p.price, p.sale_price, p.stock_quantity, p.image, p.status, cat.name as category_name, cat.status as category_status
             FROM cart c
             JOIN products p ON c.product_id = p.id
             LEFT JOIN categories cat ON p.category_id = cat.id
@@ -177,9 +216,11 @@ function get_cart_items(): array {
 
     $items = $stmt->fetchAll();
     foreach ($items as &$item) {
-        $effectivePrice = ($item['sale_price'] !== null && $item['sale_price'] > 0) ? (float)$item['sale_price'] : (float)$item['price'];
+        $effectivePrice = ($item['sale_price'] !== null && (float)$item['sale_price'] > 0 && (float)$item['sale_price'] < (float)$item['price'])
+            ? (float)$item['sale_price']
+            : (float)$item['price'];
         $item['effective_price'] = $effectivePrice;
-        $item['subtotal'] = $effectivePrice * $item['quantity'];
+        $item['subtotal'] = round($effectivePrice * (int)$item['quantity'], 2);
     }
 
     return $items;
@@ -206,104 +247,208 @@ function get_cart_count(): int {
 }
 
 /**
- * Calculate Cart Totals
+ * Validate a coupon code against the DB for a given subtotal
  */
-function calculate_cart_summary(): array {
-    $items = get_cart_items();
-    $subtotal = 0;
+function validate_coupon_code(string $code, float $subtotal): array {
+    $code = strtoupper(trim($code));
+    if ($code === '') {
+        return ['valid' => false, 'message' => 'Please enter a promo code.'];
+    }
+
+    $stmt = db()->prepare("SELECT * FROM coupons WHERE UPPER(code) = ? LIMIT 1");
+    $stmt->execute([$code]);
+    $coupon = $stmt->fetch();
+
+    if (!$coupon || !(int)$coupon['is_active']) {
+        return ['valid' => false, 'message' => 'Invalid or inactive promo code.'];
+    }
+    if (!empty($coupon['expires_at']) && strtotime($coupon['expires_at']) < time()) {
+        return ['valid' => false, 'message' => 'This promo code has expired.'];
+    }
+    if ($coupon['max_uses'] !== null && (int)$coupon['used_count'] >= (int)$coupon['max_uses']) {
+        return ['valid' => false, 'message' => 'This promo code has reached its usage limit.'];
+    }
+    if ($subtotal < (float)$coupon['min_order_amount']) {
+        return [
+            'valid' => false,
+            'message' => 'Minimum order of ' . format_price($coupon['min_order_amount']) . ' required for code ' . $coupon['code'] . '.'
+        ];
+    }
+
+    if ($coupon['discount_type'] === 'percent') {
+        $discount = round($subtotal * ((float)$coupon['discount_value'] / 100), 2);
+    } else {
+        $discount = round((float)$coupon['discount_value'], 2);
+    }
+    $discount = min($discount, $subtotal);
+
+    return [
+        'valid' => true,
+        'coupon' => $coupon,
+        'code' => $coupon['code'],
+        'discount' => $discount,
+        'message' => 'Promo code ' . $coupon['code'] . ' applied (' . format_price($discount) . ' off)!'
+    ];
+}
+
+/**
+ * Calculate Cart Totals (including optional validated coupon)
+ */
+function calculate_cart_summary(?array $itemsOverride = null): array {
+    $items = $itemsOverride ?? get_cart_items();
+    $subtotal = 0.0;
     $totalQty = 0;
 
     foreach ($items as $item) {
-        $subtotal += $item['subtotal'];
-        $totalQty += $item['quantity'];
+        $subtotal += (float)$item['subtotal'];
+        $totalQty += (int)$item['quantity'];
+    }
+    $subtotal = round($subtotal, 2);
+
+    $discount = 0.0;
+    $appliedCoupon = null;
+    if (!empty($_SESSION['applied_coupon']) && $subtotal > 0) {
+        $check = validate_coupon_code((string)$_SESSION['applied_coupon'], $subtotal);
+        if ($check['valid']) {
+            $discount = $check['discount'];
+            $appliedCoupon = $check['coupon'];
+        } else {
+            unset($_SESSION['applied_coupon']);
+        }
     }
 
+    $taxableSubtotal = max(0.0, round($subtotal - $discount, 2));
     $shipping = ($subtotal >= FREE_SHIPPING_THRESHOLD || $subtotal == 0) ? 0.00 : FLAT_SHIPPING_FEE;
-    $tax = round($subtotal * TAX_RATE, 2);
-    $grandTotal = $subtotal + $shipping + $tax;
+    $tax = round($taxableSubtotal * TAX_RATE, 2);
+    $grandTotal = round($taxableSubtotal + $shipping + $tax, 2);
 
     return [
         'items' => $items,
         'item_count' => count($items),
         'total_quantity' => $totalQty,
         'subtotal' => $subtotal,
+        'discount' => $discount,
+        'coupon_code' => $appliedCoupon['code'] ?? null,
+        'coupon_id' => $appliedCoupon['id'] ?? null,
         'shipping' => $shipping,
         'tax' => $tax,
         'grand_total' => $grandTotal,
         'is_free_shipping' => ($subtotal >= FREE_SHIPPING_THRESHOLD && $subtotal > 0),
-        'free_shipping_needed' => max(0, FREE_SHIPPING_THRESHOLD - $subtotal)
+        'free_shipping_needed' => max(0, round(FREE_SHIPPING_THRESHOLD - $subtotal, 2))
     ];
 }
 
 /**
- * Migrate Guest Session Cart to Authenticated User
+ * Migrate Guest Session Cart to Authenticated User (clamped to active stock)
  */
 function migrate_session_cart_to_user(int $userId): void {
     $pdo = db();
     $sessionId = get_session_id();
 
-    $stmt = $pdo->prepare("SELECT id, product_id, quantity FROM cart WHERE session_id = ? AND user_id IS NULL");
+    $stmt = $pdo->prepare("
+        SELECT c.id, c.product_id, c.quantity, p.stock_quantity, p.status
+        FROM cart c
+        JOIN products p ON c.product_id = p.id
+        WHERE c.session_id = ? AND c.user_id IS NULL
+    ");
     $stmt->execute([$sessionId]);
     $guestItems = $stmt->fetchAll();
 
     foreach ($guestItems as $guestItem) {
-        // Check if user already has this product in cart
+        if ($guestItem['status'] !== 'active' || (int)$guestItem['stock_quantity'] <= 0) {
+            $pdo->prepare("DELETE FROM cart WHERE id = ?")->execute([$guestItem['id']]);
+            continue;
+        }
+
         $check = $pdo->prepare("SELECT id, quantity FROM cart WHERE user_id = ? AND product_id = ?");
         $check->execute([$userId, $guestItem['product_id']]);
         $existing = $check->fetch();
 
         if ($existing) {
-            $newQty = $existing['quantity'] + $guestItem['quantity'];
-            $update = $pdo->prepare("UPDATE cart SET quantity = ? WHERE id = ?");
-            $update->execute([$newQty, $existing['id']]);
-
-            // Remove guest record
-            $delete = $pdo->prepare("DELETE FROM cart WHERE id = ?");
-            $delete->execute([$guestItem['id']]);
+            $newQty = min((int)$guestItem['stock_quantity'], (int)$existing['quantity'] + (int)$guestItem['quantity']);
+            $pdo->prepare("UPDATE cart SET quantity = ? WHERE id = ?")->execute([$newQty, $existing['id']]);
+            $pdo->prepare("DELETE FROM cart WHERE id = ?")->execute([$guestItem['id']]);
         } else {
-            // Assign to user
-            $update = $pdo->prepare("UPDATE cart SET user_id = ? WHERE id = ?");
-            $update->execute([$userId, $guestItem['id']]);
+            $clampedQty = min((int)$guestItem['stock_quantity'], max(1, (int)$guestItem['quantity']));
+            $pdo->prepare("UPDATE cart SET user_id = ?, quantity = ? WHERE id = ?")->execute([$userId, $clampedQty, $guestItem['id']]);
         }
     }
 }
 
 /**
- * Product & Category Image URL Resolver
+ * Restore product stock when an order is cancelled (must be called inside a transaction)
+ */
+function restore_order_stock(PDO $pdo, int $orderId): void {
+    $stmt = $pdo->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ? AND product_id IS NOT NULL");
+    $stmt->execute([$orderId]);
+    $upd = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?");
+    foreach ($stmt->fetchAll() as $item) {
+        $upd->execute([(int)$item['quantity'], (int)$item['product_id']]);
+    }
+}
+
+/**
+ * Re-deduct product stock when un-cancelling an order (must be called inside a transaction)
+ */
+function deduct_order_stock(PDO $pdo, int $orderId): void {
+    $stmt = $pdo->prepare("SELECT product_id, product_name, quantity FROM order_items WHERE order_id = ? AND product_id IS NOT NULL");
+    $stmt->execute([$orderId]);
+    $upd = $pdo->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?");
+    foreach ($stmt->fetchAll() as $item) {
+        $upd->execute([(int)$item['quantity'], (int)$item['product_id'], (int)$item['quantity']]);
+        if ($upd->rowCount() === 0) {
+            throw new RuntimeException("Insufficient stock to reinstate \"{$item['product_name']}\".");
+        }
+    }
+}
+
+/**
+ * Product & Category Image URL Resolver (http/https or safe local upload path only)
  */
 function get_image_url(?string $imagePath, string $fallbackType = 'product'): string {
+    $fallback = 'https://images.unsplash.com/photo-1560343090-f0409e92791a?w=600&auto=format&fit=crop&q=80';
     if (empty($imagePath)) {
-        return 'https://images.unsplash.com/photo-1560343090-f0409e92791a?w=600&auto=format&fit=crop&q=80';
+        return $fallback;
     }
 
     if (filter_var($imagePath, FILTER_VALIDATE_URL)) {
-        return $imagePath;
+        $scheme = strtolower((string)parse_url($imagePath, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true) ? $imagePath : $fallback;
     }
 
-    // Local file path inside assets/uploads/
-    return BASE_URL . '/assets/uploads/' . ltrim($imagePath, '/');
+    $clean = ltrim(str_replace('\\', '/', $imagePath), '/');
+    if (str_contains($clean, '..')) {
+        return $fallback;
+    }
+    return BASE_URL . '/assets/uploads/' . $clean;
 }
 
 /**
  * Secure File Uploader
  */
 function upload_image(array $file, string $subFolder = 'products'): array {
-    if (empty($file['name']) || $file['error'] !== UPLOAD_ERR_OK) {
+    $allowedFolders = ['products', 'categories'];
+    if (!in_array($subFolder, $allowedFolders, true)) {
+        return ['success' => false, 'error' => 'Invalid upload destination.'];
+    }
+
+    if (empty($file['name']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         return ['success' => false, 'error' => 'No file uploaded or upload error code: ' . ($file['error'] ?? 'unknown')];
     }
 
     $allowedMimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
     $maxSize = 5 * 1024 * 1024; // 5MB
 
-    if ($file['size'] > $maxSize) {
+    if ((int)$file['size'] > $maxSize) {
         return ['success' => false, 'error' => 'File size exceeds maximum limit of 5MB.'];
     }
 
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $mime = $finfo->file($file['tmp_name']);
+    $imgInfo = @getimagesize($file['tmp_name']);
 
-    if (!array_key_exists($mime, $allowedMimes)) {
-        return ['success' => false, 'error' => 'Invalid image format. Only JPG, PNG, WEBP, and GIF are allowed.'];
+    if (!array_key_exists($mime, $allowedMimes) || $imgInfo === false) {
+        return ['success' => false, 'error' => 'Invalid image file. Only valid JPG, PNG, WEBP, and GIF images are allowed.'];
     }
 
     $ext = $allowedMimes[$mime];
@@ -327,6 +472,23 @@ function upload_image(array $file, string $subFolder = 'products'): array {
 }
 
 /**
+ * Safely delete an uploaded local image inside UPLOAD_DIR
+ */
+function delete_uploaded_image(?string $imagePath): void {
+    if (empty($imagePath) || filter_var($imagePath, FILTER_VALIDATE_URL)) {
+        return;
+    }
+    $uploadsReal = realpath(UPLOAD_DIR);
+    if ($uploadsReal === false) {
+        return;
+    }
+    $candidate = realpath(UPLOAD_DIR . ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $imagePath), DIRECTORY_SEPARATOR));
+    if ($candidate !== false && str_starts_with($candidate, $uploadsReal . DIRECTORY_SEPARATOR) && is_file($candidate)) {
+        @unlink($candidate);
+    }
+}
+
+/**
  * Render Status Badges
  */
 function render_order_status_badge(string $status): string {
@@ -340,7 +502,7 @@ function render_order_status_badge(string $status): string {
     ];
 
     $color = $colors[$status] ?? 'bg-slate-100 text-slate-800 border-slate-200';
-    return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ' . $color . '">' . ucfirst($status) . '</span>';
+    return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ' . $color . '">' . e(ucfirst($status)) . '</span>';
 }
 
 function render_payment_status_badge(string $status): string {
@@ -352,5 +514,5 @@ function render_payment_status_badge(string $status): string {
     ];
 
     $color = $colors[$status] ?? 'bg-slate-100 text-slate-800 border-slate-200';
-    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ' . $color . '">' . ucfirst($status) . '</span>';
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ' . $color . '">' . e(ucfirst($status)) . '</span>';
 }
