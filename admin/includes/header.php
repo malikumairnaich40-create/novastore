@@ -64,7 +64,7 @@ $adminInitial = strtoupper(substr($currentAdmin['name'] ?? 'A', 0, 1));
         window.CURRENCY_SYMBOL = <?= json_encode(CURRENCY_SYMBOL) ?>;
     </script>
 </head>
-<body class="flex h-full bg-slate-900 text-slate-100">
+<body class="flex h-full bg-slate-900 text-slate-100 <?= (defined('FOR_SALE_MODE') && FOR_SALE_MODE) ? 'has-sale-bar' : '' ?>">
 
     <!-- Admin Sidebar Navigation -->
     <aside class="w-64 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 hidden md:flex">

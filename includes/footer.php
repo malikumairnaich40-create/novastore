@@ -15,7 +15,7 @@
                         <p class="text-slate-300 mt-2 text-sm sm:text-base">Sign up for product drops, flash sales, and subscriber-only promo codes.</p>
                     </div>
                     <form id="newsletter-form" class="w-full lg:w-auto flex flex-col sm:flex-row gap-3">
-                        <input type="email" name="email" required placeholder="Enter your email address" class="px-5 py-3.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400 min-w-[280px]">
+                        <input type="email" name="email" required placeholder="Enter your email address" class="w-full sm:min-w-[280px] px-5 py-3.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400">
                         <button type="submit" class="px-6 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold transition-all shadow-lg shadow-brand-500/30 hover:scale-[1.02] shrink-0">
                             Subscribe Now
                         </button>
@@ -25,7 +25,7 @@
         </div>
 
         <!-- Main Footer Links Grid -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 sm:py-16">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
 
                 <!-- Brand Info -->

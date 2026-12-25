@@ -85,8 +85,8 @@ require_once __DIR__ . '/includes/header.php';
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
 
         <div class="lg:col-span-6 space-y-4">
-            <div class="relative bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm flex items-center justify-center p-4">
-                <img id="main-product-image" src="<?= e(get_image_url($product['image'])) ?>" alt="<?= e($product['name']) ?>" class="w-full h-96 sm:h-[480px] object-cover rounded-2xl transition-all duration-300">
+            <div class="relative bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm flex items-center justify-center p-3 sm:p-4">
+                <img id="main-product-image" src="<?= e(get_image_url($product['image'])) ?>" alt="<?= e($product['name']) ?>" class="w-full h-72 sm:h-96 lg:h-[480px] object-cover rounded-2xl transition-all duration-300">
 
                 <?php if ($product['sale_price'] && (float)$product['sale_price'] < (float)$product['price']): ?>
                     <span class="absolute top-4 left-4 px-3 py-1.5 rounded-xl text-xs font-black bg-rose-500 text-white shadow-md">
@@ -123,15 +123,15 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </div>
 
-            <div class="flex items-baseline gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
+            <div class="flex flex-wrap items-baseline gap-2 sm:gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
                 <?php if ($product['sale_price'] && (float)$product['sale_price'] < (float)$product['price']): ?>
-                    <span class="text-3xl sm:text-4xl font-black text-slate-900"><?= format_price($product['sale_price']) ?></span>
-                    <span class="text-lg text-slate-400 line-through font-semibold"><?= format_price($product['price']) ?></span>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                    <span class="text-2xl sm:text-4xl font-black text-slate-900 whitespace-nowrap"><?= format_price($product['sale_price']) ?></span>
+                    <span class="text-base sm:text-lg text-slate-400 line-through font-semibold whitespace-nowrap"><?= format_price($product['price']) ?></span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 whitespace-nowrap">
                         Save <?= format_price((float)$product['price'] - (float)$product['sale_price']) ?> (<?= round((((float)$product['price'] - (float)$product['sale_price']) / (float)$product['price']) * 100) ?>%)
                     </span>
                 <?php else: ?>
-                    <span class="text-3xl sm:text-4xl font-black text-slate-900"><?= format_price($product['price']) ?></span>
+                    <span class="text-2xl sm:text-4xl font-black text-slate-900 whitespace-nowrap"><?= format_price($product['price']) ?></span>
                 <?php endif; ?>
             </div>
 
@@ -191,7 +191,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <div class="grid grid-cols-2 gap-3 pt-6 border-t border-slate-100 text-xs text-slate-600">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-6 border-t border-slate-100 text-xs text-slate-600">
                 <div class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50">
                     <i class="fa-solid fa-truck text-brand-500 text-base"></i>
                     <span>Free Shipping Over <?= format_price(FREE_SHIPPING_THRESHOLD) ?></span>
@@ -233,12 +233,12 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
                             <div>
                                 <span class="text-xs font-semibold text-brand-600"><?= e($rel['category_name']) ?></span>
-                                <h3 class="text-sm font-bold text-slate-900 mt-1 line-clamp-1 group-hover:text-brand-600 transition-colors">
+                                <h3 class="text-sm font-bold text-slate-900 mt-1 leading-snug break-words group-hover:text-brand-600 transition-colors">
                                     <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$rel['id'] ?>"><?= e($rel['name']) ?></a>
                                 </h3>
                             </div>
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                                <span class="text-base font-black text-slate-900">
+                            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-base font-black text-slate-900 whitespace-nowrap">
                                     <?= format_price($rel['sale_price'] ?: $rel['price']) ?>
                                 </span>
                                 <?php if ((int)$rel['stock_quantity'] > 0): ?>

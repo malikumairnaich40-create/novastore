@@ -170,7 +170,9 @@ function require_admin(): void {
  * Format Price with Currency Symbol
  */
 function format_price($price): string {
-    return CURRENCY_SYMBOL . number_format((float)$price, 2);
+    $num = (float)$price;
+    $decimals = (abs($num - round($num)) < 0.005) ? 0 : 2;
+    return CURRENCY_SYMBOL . number_format($num, $decimals);
 }
 
 /**

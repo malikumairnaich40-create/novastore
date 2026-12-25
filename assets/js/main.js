@@ -44,7 +44,7 @@ function showToast(message, type = 'success') {
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
-        container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none';
+        container.className = 'fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:max-w-sm w-auto sm:w-full pointer-events-none';
         document.body.appendChild(container);
     }
 
@@ -231,9 +231,18 @@ async function updateCartItem(input) {
     }
 }
 
+function formatMoney(amount) {
+    const currency = window.CURRENCY_SYMBOL || 'Rs. ';
+    const num = Number(amount) || 0;
+    const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+    return currency + num.toLocaleString('en-US', {
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: isWhole ? 0 : 2
+    });
+}
+
 function refreshCartSummaryDOM(summary) {
     if (!summary) return;
-    const currency = window.CURRENCY_SYMBOL || '$';
     const subtotalEl = document.getElementById('cart-subtotal-val');
     const shippingEl = document.getElementById('cart-shipping-val');
     const taxEl = document.getElementById('cart-tax-val');
@@ -267,7 +276,7 @@ function refreshCartSummaryDOM(summary) {
         if (summary.is_free_shipping) {
             freeShippingBanner.innerHTML = '<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> You unlocked Free Express Shipping!</span>';
         } else {
-            freeShippingBanner.innerHTML = `Add <span class="font-bold text-slate-900">${currency}${Number(summary.free_shipping_needed).toFixed(2)}</span> more to your cart to qualify for <strong>Free Shipping</strong>!`;
+            freeShippingBanner.innerHTML = `Add <span class="font-bold text-slate-900">${formatMoney(summary.free_shipping_needed)}</span> more to your cart to qualify for <strong>Free Shipping</strong>!`;
         }
     }
 }

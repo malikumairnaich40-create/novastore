@@ -63,19 +63,19 @@ $activeCategorySlug = $_GET['category'] ?? '';
         window.CURRENCY_SYMBOL = <?= json_encode(CURRENCY_SYMBOL) ?>;
     </script>
 </head>
-<body class="flex flex-col min-h-full bg-slate-50 text-slate-800">
+<body class="flex flex-col min-h-full bg-slate-50 text-slate-800 <?= (defined('FOR_SALE_MODE') && FOR_SALE_MODE) ? 'has-sale-bar' : '' ?>">
 
     <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
 
     <!-- Top Announcement Bar -->
-    <div class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div class="flex items-center gap-2">
+    <div class="bg-slate-900 text-slate-300 text-xs py-2 px-3 sm:px-4 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-center sm:justify-between items-center gap-1.5 sm:gap-2 text-center sm:text-left">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-brand-500 text-white uppercase tracking-wider">Offer</span>
-                <span>Free shipping on all orders over <?= format_price(FREE_SHIPPING_THRESHOLD) ?>!</span>
+                <span>Free shipping over <?= format_price(FREE_SHIPPING_THRESHOLD) ?>!</span>
             </div>
-            <div class="flex items-center gap-6 text-slate-400">
-                <span class="flex items-center gap-1.5"><i class="fa-solid fa-headset text-brand-400"></i> Support: <?= e(APP_SUPPORT_PHONE) ?></span>
+            <div class="flex items-center gap-4 text-slate-400">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-headset text-brand-400"></i> <?= e(APP_SUPPORT_PHONE) ?></span>
                 <span class="hidden md:inline">|</span>
                 <span class="hidden md:flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-emerald-400"></i> Secure Checkout</span>
             </div>
@@ -84,18 +84,18 @@ $activeCategorySlug = $_GET['category'] ?? '';
 
     <!-- Main Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm transition-all">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20 gap-4">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4">
 
                 <!-- Logo -->
-                <div class="flex items-center gap-8">
-                    <a href="<?= BASE_URL ?>/index.php" class="flex items-center gap-2.5 group">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-cube text-xl"></i>
+                <div class="flex items-center gap-4 lg:gap-8 min-w-0">
+                    <a href="<?= BASE_URL ?>/index.php" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-cube text-lg sm:text-xl"></i>
                         </div>
                         <div class="flex flex-col">
-                            <span class="text-2xl font-black tracking-tight text-slate-900 leading-none group-hover:text-brand-600 transition-colors"><?= e(APP_NAME) ?></span>
-                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">E-Commerce</span>
+                            <span class="text-lg sm:text-2xl font-black tracking-tight text-slate-900 leading-none group-hover:text-brand-600 transition-colors"><?= e(APP_NAME) ?></span>
+                            <span class="text-[9px] sm:text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">E-Commerce</span>
                         </div>
                     </a>
 

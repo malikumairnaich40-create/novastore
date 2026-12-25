@@ -53,20 +53,20 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Hero Banner Section -->
-<section class="relative overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white py-16 lg:py-24">
+<section class="relative overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white py-10 sm:py-16 lg:py-24">
     <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div class="lg:col-span-7 space-y-5 sm:space-y-6 text-center lg:text-left">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-brand-300 backdrop-blur-md">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span><?= e(APP_TAGLINE) ?></span>
                 </div>
 
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.1]">
+                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.15]">
                     Next-Gen Tech &amp; <br class="hidden sm:block">
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-300 to-cyan-300">Everyday Luxury</span>
                 </h1>
@@ -85,18 +85,18 @@ require_once __DIR__ . '/includes/header.php';
                     </a>
                 </div>
 
-                <div class="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-md mx-auto lg:mx-0">
+                <div class="grid grid-cols-3 gap-3 sm:gap-6 pt-6 border-t border-white/10 max-w-md mx-auto lg:mx-0">
                     <div>
-                        <p class="text-2xl font-black text-white"><?= $totalActiveProducts ?></p>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">Active Products</p>
+                        <p class="text-xl sm:text-2xl font-black text-white"><?= $totalActiveProducts ?></p>
+                        <p class="text-[11px] sm:text-xs text-slate-400 font-medium mt-0.5">Active Products</p>
                     </div>
                     <div>
-                        <p class="text-2xl font-black text-white"><?= count($featuredCategories) ?></p>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">Departments</p>
+                        <p class="text-xl sm:text-2xl font-black text-white"><?= count($featuredCategories) ?></p>
+                        <p class="text-[11px] sm:text-xs text-slate-400 font-medium mt-0.5">Departments</p>
                     </div>
                     <div>
-                        <p class="text-2xl font-black text-white"><?= format_price(FREE_SHIPPING_THRESHOLD) ?>+</p>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">Free Shipping</p>
+                        <p class="text-base sm:text-2xl font-black text-white break-words"><?= format_price(FREE_SHIPPING_THRESHOLD) ?>+</p>
+                        <p class="text-[11px] sm:text-xs text-slate-400 font-medium mt-0.5">Free Shipping</p>
                     </div>
                 </div>
             </div>
@@ -106,22 +106,22 @@ require_once __DIR__ . '/includes/header.php';
             <div class="lg:col-span-5">
                 <div class="relative mx-auto max-w-md lg:max-w-none">
                     <div class="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-slate-800/80 backdrop-blur-md group">
-                        <img src="<?= e(get_image_url($heroProduct['image'])) ?>" alt="<?= e($heroProduct['name']) ?>" class="w-full h-96 object-cover group-hover:scale-105 transition-transform duration-700">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
-                        <div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-2">
+                        <img src="<?= e(get_image_url($heroProduct['image'])) ?>" alt="<?= e($heroProduct['name']) ?>" class="w-full h-80 sm:h-96 object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"></div>
+                        <div class="absolute bottom-0 inset-x-0 p-5 sm:p-8 space-y-2">
                             <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">Featured Pick</span>
-                            <h3 class="text-xl sm:text-2xl font-black text-white"><?= e($heroProduct['name']) ?></h3>
-                            <p class="text-xs text-slate-300 line-clamp-2"><?= e($heroProduct['short_description']) ?></p>
-                            <div class="flex items-center justify-between pt-2">
-                                <div class="flex items-baseline gap-2">
+                            <h3 class="text-lg sm:text-2xl font-black text-white leading-snug break-words"><?= e($heroProduct['name']) ?></h3>
+                            <p class="text-xs text-slate-300 leading-relaxed"><?= e($heroProduct['short_description']) ?></p>
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                                <div class="flex flex-col">
                                     <?php if ($heroProduct['sale_price'] && (float)$heroProduct['sale_price'] < (float)$heroProduct['price']): ?>
-                                        <span class="text-2xl font-black text-white"><?= format_price($heroProduct['sale_price']) ?></span>
-                                        <span class="text-sm text-slate-400 line-through"><?= format_price($heroProduct['price']) ?></span>
+                                        <span class="text-xl sm:text-2xl font-black text-white"><?= format_price($heroProduct['sale_price']) ?></span>
+                                        <span class="text-xs text-slate-400 line-through"><?= format_price($heroProduct['price']) ?></span>
                                     <?php else: ?>
-                                        <span class="text-2xl font-black text-white"><?= format_price($heroProduct['price']) ?></span>
+                                        <span class="text-xl sm:text-2xl font-black text-white"><?= format_price($heroProduct['price']) ?></span>
                                     <?php endif; ?>
                                 </div>
-                                <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$heroProduct['id'] ?>" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-400 text-white font-bold text-xs uppercase tracking-wider transition-colors">
+                                <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$heroProduct['id'] ?>" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-400 text-white font-bold text-xs uppercase tracking-wider transition-colors shrink-0">
                                     Shop Now
                                 </a>
                             </div>
@@ -138,7 +138,7 @@ require_once __DIR__ . '/includes/header.php';
 <!-- Trust & Feature Badges Bar -->
 <section class="border-b border-slate-200 bg-white py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
             <div class="flex items-center gap-4 p-3">
                 <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0 text-xl">
                     <i class="fa-solid fa-truck-fast"></i>
@@ -192,13 +192,13 @@ require_once __DIR__ . '/includes/header.php';
         </a>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-6">
         <?php foreach ($featuredCategories as $cat): ?>
-            <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($cat['slug']) ?>" class="group relative rounded-2xl overflow-hidden bg-white border border-slate-200/80 p-4 flex flex-col items-center text-center hover:border-brand-500 hover:shadow-lg transition-all duration-300">
-                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden mb-3 bg-slate-100 flex items-center justify-center">
+            <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($cat['slug']) ?>" class="group relative rounded-2xl overflow-hidden bg-white border border-slate-200/80 p-3 sm:p-4 flex flex-col items-center text-center hover:border-brand-500 hover:shadow-lg transition-all duration-300">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden mb-3 bg-slate-100 flex items-center justify-center shrink-0">
                     <img src="<?= e(get_image_url($cat['image'], 'category')) ?>" alt="<?= e($cat['name']) ?>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                 </div>
-                <h3 class="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-1"><?= e($cat['name']) ?></h3>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug break-words"><?= e($cat['name']) ?></h3>
                 <p class="text-xs text-slate-400 mt-1"><?= (int)$cat['product_count'] ?> Products</p>
             </a>
         <?php endforeach; ?>
@@ -207,7 +207,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- Flash Deals & Limited Offers Section -->
 <?php if (!empty($flashDeals)): ?>
-<section class="py-12 bg-slate-900 text-white my-8 rounded-3xl max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 relative overflow-hidden">
+<section class="py-10 sm:py-12 bg-slate-900 text-white my-8 rounded-3xl max-w-7xl mx-3 sm:mx-auto px-4 sm:px-10 lg:px-12 relative overflow-hidden">
     <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10 pb-6 border-b border-white/10">
@@ -247,18 +247,18 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div>
                         <span class="text-[11px] font-semibold text-brand-400 uppercase tracking-wider"><?= e($deal['category_name']) ?></span>
-                        <h3 class="text-base font-bold text-white mt-1 group-hover:text-brand-400 transition-colors line-clamp-1">
+                        <h3 class="text-base font-bold text-white mt-1 group-hover:text-brand-400 transition-colors leading-snug break-words">
                             <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$deal['id'] ?>"><?= e($deal['name']) ?></a>
                         </h3>
                     </div>
 
-                    <div class="pt-2 border-t border-white/10 flex items-center justify-between">
-                        <div>
-                            <div class="text-lg font-black text-white"><?= format_price($deal['sale_price']) ?></div>
-                            <div class="text-xs text-slate-400 line-through"><?= format_price($deal['price']) ?></div>
+                    <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-col min-w-0">
+                            <div class="text-lg font-black text-white whitespace-nowrap"><?= format_price($deal['sale_price']) ?></div>
+                            <div class="text-xs text-slate-400 line-through whitespace-nowrap"><?= format_price($deal['price']) ?></div>
                         </div>
                         <?php if ((int)$deal['stock_quantity'] > 0): ?>
-                            <button type="button" data-product-id="<?= (int)$deal['id'] ?>" class="btn-add-to-cart relative z-20 w-10 h-10 rounded-xl bg-brand-500 hover:bg-brand-400 text-white flex items-center justify-center transition-all shadow-md" aria-label="Add to cart">
+                            <button type="button" data-product-id="<?= (int)$deal['id'] ?>" class="btn-add-to-cart relative z-20 w-10 h-10 rounded-xl bg-brand-500 hover:bg-brand-400 text-white flex items-center justify-center transition-all shadow-md shrink-0" aria-label="Add to cart">
                                 <i class="fa-solid fa-cart-plus"></i>
                             </button>
                         <?php else: ?>
@@ -318,27 +318,27 @@ require_once __DIR__ . '/includes/header.php';
                     <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$product['id'] ?>" class="absolute inset-0 z-10"></a>
                 </div>
 
-                <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div>
                         <a href="<?= BASE_URL ?>/products.php?category=<?= urlencode($product['category_slug']) ?>" class="text-xs font-semibold text-brand-600 hover:underline"><?= e($product['category_name']) ?></a>
-                        <h3 class="text-base font-bold text-slate-900 mt-1 line-clamp-2 group-hover:text-brand-600 transition-colors">
+                        <h3 class="text-base font-bold text-slate-900 mt-1 leading-snug break-words group-hover:text-brand-600 transition-colors">
                             <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$product['id'] ?>"><?= e($product['name']) ?></a>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-1.5 line-clamp-2"><?= e($product['short_description']) ?></p>
+                        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed"><?= e($product['short_description']) ?></p>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
-                        <div>
+                    <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-col min-w-0">
                             <?php if ($product['sale_price'] && (float)$product['sale_price'] < (float)$product['price']): ?>
-                                <span class="text-xl font-black text-slate-900"><?= format_price($product['sale_price']) ?></span>
-                                <span class="text-xs text-slate-400 line-through ml-1.5"><?= format_price($product['price']) ?></span>
+                                <span class="text-lg sm:text-xl font-black text-slate-900 whitespace-nowrap"><?= format_price($product['sale_price']) ?></span>
+                                <span class="text-xs text-slate-400 line-through whitespace-nowrap"><?= format_price($product['price']) ?></span>
                             <?php else: ?>
-                                <span class="text-xl font-black text-slate-900"><?= format_price($product['price']) ?></span>
+                                <span class="text-lg sm:text-xl font-black text-slate-900 whitespace-nowrap"><?= format_price($product['price']) ?></span>
                             <?php endif; ?>
                         </div>
 
                         <?php if ((int)$product['stock_quantity'] > 0): ?>
-                            <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart relative z-20 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-2 transition-colors shadow-sm">
+                            <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart relative z-20 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-2 transition-colors shadow-sm shrink-0">
                                 <i class="fa-solid fa-cart-shopping"></i>
                                 <span>Add</span>
                             </button>
@@ -359,8 +359,8 @@ require_once __DIR__ . '/includes/header.php';
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
 
-        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-indigo-900 to-brand-900 text-white p-8 sm:p-10 flex flex-col justify-between min-h-[280px]">
-            <div class="space-y-2 relative z-10 max-w-xs">
+        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-indigo-900 to-brand-900 text-white p-6 sm:p-10 flex flex-col justify-between min-h-[240px] sm:min-h-[280px]">
+            <div class="space-y-2 relative z-10 max-w-sm">
                 <span class="text-xs font-bold uppercase tracking-widest text-brand-300">Modern Workspace</span>
                 <h3 class="text-2xl sm:text-3xl font-black">Ergonomic Office Chairs &amp; Decor</h3>
                 <p class="text-slate-300 text-sm">Upgrade your home and office comfort.</p>
@@ -374,8 +374,8 @@ require_once __DIR__ . '/includes/header.php';
             <i class="fa-solid fa-chair absolute -bottom-6 -right-6 text-9xl text-white/5 pointer-events-none"></i>
         </div>
 
-        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900 to-slate-800 text-white p-8 sm:p-10 flex flex-col justify-between min-h-[280px]">
-            <div class="space-y-2 relative z-10 max-w-xs">
+        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 sm:p-10 flex flex-col justify-between min-h-[240px] sm:min-h-[280px]">
+            <div class="space-y-2 relative z-10 max-w-sm">
                 <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Smart Tech</span>
                 <h3 class="text-2xl sm:text-3xl font-black">Audio, Cameras &amp; Wearables</h3>
                 <p class="text-slate-300 text-sm">Built for performance, clarity, and daily life.</p>

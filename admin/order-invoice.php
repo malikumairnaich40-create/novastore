@@ -49,7 +49,7 @@ $historicalTaxPct = $taxableBase > 0 ? round(((float)$order['tax_amount'] / $tax
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 p-4 sm:p-8 font-sans antialiased">
+<body class="bg-slate-100 text-slate-800 p-4 sm:p-8 font-sans antialiased <?= (defined('FOR_SALE_MODE') && FOR_SALE_MODE) ? 'has-sale-bar' : '' ?>">
 
     <?php $salePart = 'banner'; require BASE_PATH . '/includes/for_sale_banner.php'; ?>
 

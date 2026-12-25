@@ -78,7 +78,7 @@ require_once __DIR__ . '/includes/header.php';
                                     </div>
                                 </div>
 
-                                <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto">
+                                <div class="flex items-center justify-between sm:justify-end flex-wrap gap-3 sm:gap-6 w-full sm:w-auto">
                                     <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200 p-0.5">
                                         <button type="button" class="qty-btn-minus w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition-colors shadow-xs">
                                             <i class="fa-solid fa-minus text-[10px]"></i>

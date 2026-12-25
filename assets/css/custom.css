@@ -1,10 +1,29 @@
-/* Custom Styles & Animation Enhancements */
+/* Custom Styles & Mobile-Safe Enhancements */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
 
 body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     -webkit-font-smoothing: antialiased;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* Reserve bottom space so fixed mobile "Buy This Project" bar never covers content */
+body.has-sale-bar {
+    padding-bottom: 72px;
+}
+@media (min-width: 640px) {
+    body.has-sale-bar {
+        padding-bottom: 0;
+    }
 }
 
 /* Glassmorphism & Modern Shadows */
@@ -60,6 +79,9 @@ body {
 
 /* Print Styles for Invoice */
 @media print {
+    body.has-sale-bar {
+        padding-bottom: 0 !important;
+    }
     body * {
         visibility: hidden;
     }

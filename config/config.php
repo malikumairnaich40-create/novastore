@@ -49,11 +49,11 @@ define('APP_SUPPORT_PHONE', getenv('APP_SUPPORT_PHONE') ?: '03117857616');
 define('APP_WHATSAPP_NUMBER', getenv('APP_WHATSAPP_NUMBER') ?: '923117857616');
 define('APP_BILLING_EMAIL', getenv('APP_BILLING_EMAIL') ?: 'malikumairnaich40@gmail.com');
 define('APP_ADDRESS', getenv('APP_ADDRESS') ?: 'Pakistan • Worldwide Delivery');
-define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'USD');
-define('CURRENCY_SYMBOL', getenv('CURRENCY_SYMBOL') ?: '$');
+define('APP_CURRENCY_CODE', getenv('APP_CURRENCY_CODE') ?: 'PKR');
+define('CURRENCY_SYMBOL', getenv('CURRENCY_SYMBOL') ?: 'Rs. ');
 define('TAX_RATE', getenv('TAX_RATE') !== false ? (float)getenv('TAX_RATE') : 0.08);
-define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 100.00);
-define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 9.99);
+define('FREE_SHIPPING_THRESHOLD', getenv('FREE_SHIPPING_THRESHOLD') !== false ? (float)getenv('FREE_SHIPPING_THRESHOLD') : 5000.00);
+define('FLAT_SHIPPING_FEE', getenv('FLAT_SHIPPING_FEE') !== false ? (float)getenv('FLAT_SHIPPING_FEE') : 250.00);
 
 // Show "This Website Is For Sale" banner & "Buy This Project" button on every page
 // Set FOR_SALE_MODE=false in .env after selling/handing over to a buyer.

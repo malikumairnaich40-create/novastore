@@ -280,24 +280,24 @@ require_once __DIR__ . '/includes/header.php';
                             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
                                 <div>
                                     <span class="text-xs font-semibold text-brand-600"><?= e($product['category_name']) ?></span>
-                                    <h3 class="text-base font-bold text-slate-900 mt-1 line-clamp-1 group-hover:text-brand-600 transition-colors">
+                                    <h3 class="text-base font-bold text-slate-900 mt-1 leading-snug break-words group-hover:text-brand-600 transition-colors">
                                         <a href="<?= BASE_URL ?>/product.php?id=<?= (int)$product['id'] ?>"><?= e($product['name']) ?></a>
                                     </h3>
-                                    <p class="text-xs text-slate-500 mt-1 line-clamp-2"><?= e($product['short_description']) ?></p>
+                                    <p class="text-xs text-slate-500 mt-1 leading-relaxed"><?= e($product['short_description']) ?></p>
                                 </div>
 
-                                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                    <div>
+                                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-col min-w-0">
                                         <?php if ($product['sale_price'] && (float)$product['sale_price'] < (float)$product['price']): ?>
-                                            <div class="text-lg font-black text-slate-900"><?= format_price($product['sale_price']) ?></div>
-                                            <div class="text-xs text-slate-400 line-through"><?= format_price($product['price']) ?></div>
+                                            <div class="text-lg font-black text-slate-900 whitespace-nowrap"><?= format_price($product['sale_price']) ?></div>
+                                            <div class="text-xs text-slate-400 line-through whitespace-nowrap"><?= format_price($product['price']) ?></div>
                                         <?php else: ?>
-                                            <div class="text-lg font-black text-slate-900"><?= format_price($product['price']) ?></div>
+                                            <div class="text-lg font-black text-slate-900 whitespace-nowrap"><?= format_price($product['price']) ?></div>
                                         <?php endif; ?>
                                     </div>
 
                                     <?php if ((int)$product['stock_quantity'] > 0): ?>
-                                        <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart relative z-20 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm">
+                                        <button type="button" data-product-id="<?= (int)$product['id'] ?>" class="btn-add-to-cart relative z-20 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm shrink-0">
                                             <i class="fa-solid fa-cart-shopping"></i>
                                             <span>Add</span>
                                         </button>
@@ -312,7 +312,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <?php if ($totalPages > 1): ?>
-                    <div class="flex items-center justify-center gap-2 pt-8">
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-8">
                         <?php $queryParams = $_GET; ?>
 
                         <?php if ($page > 1): ?>

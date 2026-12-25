@@ -1,11 +1,12 @@
 <?php
 /**
- * "This Website Is For Sale" Banner & "Buy This Project" Button / Modal
+ * "This Website Is For Sale" Banner & "Buy This Project" Bar / Button / Modal
  * Controlled by FOR_SALE_MODE constant in config/config.php (default: true).
  *
- * Usage:
- *   $salePart = 'banner';   require BASE_PATH . '/includes/for_sale_banner.php';
- *   $salePart = 'floating'; require BASE_PATH . '/includes/for_sale_banner.php';
+ * Mobile-first design:
+ *   - Top banner is ALWAYS visible on mobile and desktop (shrink-0, wraps cleanly).
+ *   - On mobile (< sm), bottom "Buy This Project" is a clean pinned bottom bar with safe body padding so zero text is covered.
+ *   - On desktop (>= sm), bottom-left floating pill button.
  */
 if (!defined('FOR_SALE_MODE') || !FOR_SALE_MODE) {
     return;
@@ -20,25 +21,26 @@ $mailBody = rawurlencode("Hi,\n\nI saw the live demo of " . APP_NAME . " and I a
 $mailUrl = 'mailto:' . APP_BILLING_EMAIL . "?subject={$mailSubject}&body={$mailBody}";
 ?>
 <?php if ($salePart === 'banner'): ?>
-<!-- Top "This Website Is For Sale" Banner -->
-<div class="no-print bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 text-white py-2.5 px-4 shadow-md relative z-50">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-        <div class="flex items-center gap-2 font-bold">
+<!-- Top "This Website Is For Sale" Banner (Visible on Mobile & Desktop) -->
+<div class="no-print shrink-0 w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 text-white py-2.5 px-3 sm:px-4 shadow-md relative z-50">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center justify-center sm:justify-start gap-2 font-bold text-center sm:text-left leading-snug">
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 uppercase tracking-wider shrink-0">
                 For Sale
             </span>
-            <span>This Website Is For Sale — Complete E-Commerce Store &amp; Admin Panel</span>
+            <span>This Website Is For Sale</span>
+            <span class="hidden md:inline font-medium text-emerald-100">— Complete E-Commerce Store &amp; Admin Panel</span>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors">
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2">
+            <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold text-[11px] sm:text-xs transition-colors">
                 <i class="fa-brands fa-whatsapp text-emerald-200"></i>
                 <span><?= e(APP_SUPPORT_PHONE) ?></span>
             </a>
-            <a href="<?= e($mailUrl) ?>" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors">
+            <a href="<?= e($mailUrl) ?>" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition-colors">
                 <i class="fa-solid fa-envelope text-sky-200"></i>
                 <span><?= e(APP_BILLING_EMAIL) ?></span>
             </a>
-            <button type="button" onclick="openBuyProjectModal()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow transition-all hover:scale-105 cursor-pointer">
+            <button type="button" onclick="openBuyProjectModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] sm:text-xs uppercase tracking-wider shadow transition-all cursor-pointer">
                 <i class="fa-solid fa-cart-shopping"></i>
                 <span>Buy This Project</span>
             </button>
@@ -46,22 +48,27 @@ $mailUrl = 'mailto:' . APP_BILLING_EMAIL . "?subject={$mailSubject}&body={$mailB
     </div>
 </div>
 <?php else: ?>
-<!-- Floating "Buy This Project" Button (visible on every page) -->
-<div class="no-print fixed bottom-5 left-5 z-50">
-    <button type="button" onclick="openBuyProjectModal()" class="flex items-center gap-2.5 px-5 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-2xl shadow-emerald-900/40 ring-2 ring-white/40 transition-all hover:scale-105 cursor-pointer">
-        <i class="fa-brands fa-whatsapp text-lg"></i>
-        <span>Buy This Project</span>
-    </button>
+<!-- Mobile Pinned Bottom Bar & Desktop Floating "Buy This Project" Button -->
+<div class="no-print fixed bottom-0 inset-x-0 sm:inset-x-auto sm:bottom-5 sm:left-5 z-50 bg-slate-950/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border-t border-white/10 sm:border-0 px-3 py-2.5 sm:p-0 shadow-2xl sm:shadow-none">
+    <div class="flex items-center justify-between sm:justify-start gap-2 max-w-md mx-auto sm:max-w-none">
+        <button type="button" onclick="openBuyProjectModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-emerald-900/40 ring-1 sm:ring-2 ring-white/30 transition-all hover:scale-105 cursor-pointer">
+            <i class="fa-brands fa-whatsapp text-base sm:text-lg"></i>
+            <span>Buy This Project</span>
+        </button>
+        <a href="<?= e($mailUrl) ?>" class="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 shadow" aria-label="Email Seller">
+            <i class="fa-solid fa-envelope text-sm"></i>
+        </a>
+    </div>
 </div>
 
 <!-- Buy This Project Modal -->
 <div id="buy-project-modal" class="no-print fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="buy-project-title">
-    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 relative">
+    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 relative">
         <button type="button" onclick="closeBuyProjectModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors" aria-label="Close">
             <i class="fa-solid fa-xmark"></i>
         </button>
 
-        <div class="text-center space-y-2">
+        <div class="text-center space-y-2 pr-6">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 uppercase tracking-wider">
                 <i class="fa-solid fa-tag"></i> Available For Sale
             </span>
@@ -72,10 +79,10 @@ $mailUrl = 'mailto:' . APP_BILLING_EMAIL . "?subject={$mailSubject}&body={$mailB
         </div>
 
         <ul class="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2">
-            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i> Full PHP 8 Source Code (No Database Setup Needed + MySQL Ready)</li>
-            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i> Storefront, Cart, Coupons, Checkout &amp; Customer Dashboard</li>
-            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i> Complete Admin Panel (Products, Categories, Orders, Invoices)</li>
-            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i> Full Rebranding &amp; Deployment Support</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>Full PHP 8 Source Code (No DB Setup Needed + MySQL Ready)</span></li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>Storefront, Cart, Coupons, Checkout &amp; Customer Dashboard</span></li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>Complete Admin Panel (Products, Categories, Orders, Invoices)</span></li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>Mobile Responsive &amp; Full Deployment Support</span></li>
         </ul>
 
         <div class="space-y-2.5">
@@ -84,8 +91,8 @@ $mailUrl = 'mailto:' . APP_BILLING_EMAIL . "?subject={$mailSubject}&body={$mailB
                 <span>WhatsApp: <?= e(APP_SUPPORT_PHONE) ?></span>
             </a>
 
-            <a href="<?= e($mailUrl) ?>" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/25 transition-all">
-                <i class="fa-solid fa-envelope text-base"></i>
+            <a href="<?= e($mailUrl) ?>" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/25 transition-all break-all">
+                <i class="fa-solid fa-envelope text-base shrink-0"></i>
                 <span>Email: <?= e(APP_BILLING_EMAIL) ?></span>
             </a>
         </div>
